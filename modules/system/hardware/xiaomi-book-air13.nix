@@ -89,6 +89,9 @@
     "hid-sensor-hub"
   ];
   hardware.sensor.iio.enable = true;
+  # iio-niri 的 user 服务是 bindsTo niri.service，只在 Niri 会话里启动；
+  # 本机同时保留 Niri 会话，所以照旧启用。GNOME 会话下它不会运行，
+  # 旋转变换由 GNOME 直接消费 iio-sensor-proxy 完成。
   services.iio-niri.enable = true;
 
   # Goodix USB 27c6:5812 is not supported by upstream libfprint as of this

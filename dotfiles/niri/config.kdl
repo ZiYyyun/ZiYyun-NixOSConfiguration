@@ -25,6 +25,9 @@ input {
         tap
         // 打字时暂停触摸板，避免误触。
         dwt
+        // 反转触摸板垂直滚轮方向（niri 触摸板 natural-scroll 默认开启，
+        // 且该选项不接受 false 参数；用 scroll-factor 负值反转，等效传统方向）。
+        scroll-factor vertical=-1.0
     }
 }
 

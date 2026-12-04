@@ -19,6 +19,39 @@
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
   nix.package = pkgs.lix;
 
+  # eudic 13.5.2 was re-uploaded upstream after the nixpkgs 26.05 pin, so the
+  # hash in nixpkgs no longer matches the downloaded deb. Remove this override
+  # once nixpkgs carries the updated hash.
+  nixpkgs.overlays = [
+    (final: prev: {
+      eudic = prev.eudic.overrideAttrs (old: {
+        src = prev.fetchurl {
+          name = "eudic.deb";
+          url = old.src.url;
+          hash = "sha256-3R+qsBlAy/igGabYE+LvHwtQ32XrrNyWk5pNnwtNKJI=";
+        };
+        # The re-uploaded deb also bundles libdc1394, which needs libusb.
+        buildInputs = (old.buildInputs or [ ]) ++ [ prev.libusb1 ];
+      });
+
+      # VSCode 1.144 moved its bundled ripgrep from
+      # resources/app/node_modules/@vscode/ripgrep/bin/rg to
+      # resources/app/node_modules.asar.unpacked/@vscode/ripgrep-universal/bin/linux-x64/rg,
+      # but nixpkgs' postPatch still rm+symlinks the old path and fails.
+      # Rewrite the path; remove once nixpkgs fixes it upstream.
+      vscode = prev.vscode.overrideAttrs (
+        old:
+        {
+          postPatch = builtins.replaceStrings [
+            "resources/app/node_modules/@vscode/ripgrep/bin/rg"
+          ] [
+            "resources/app/node_modules.asar.unpacked/@vscode/ripgrep-universal/bin/linux-x64/rg"
+          ] old.postPatch;
+        }
+      );
+    })
+  ];
+
   networking.hostName = "nixos";
   # networking.wireless.enable = true;
 
@@ -51,7 +84,19 @@
     noto-fonts-cjk-sans
     # Mononoki：等宽代码字体（eclipse/codeblocks 编辑器字体美化用）
     mononoki
+    # JetBrainsMono Nerd Font：终端美化用（starship 图标 / Ghostty）
+    nerd-fonts.jetbrains-mono
+    # 全局 UI 字体：Nunito（西文圆润）+ MiSans（中文圆润，小米官方，仓库自打包）
+    nunito
+    (pkgs.callPackage ./packages/custom/source/misans { })
   ];
+
+  # 系统默认字体（fontconfig sans-serif/serif 回退链）：西文用 Nunito，
+  # 中文落到 MiSans；monospace 不动（终端/代码保持 JetBrains Mono 等宽）。
+  fonts.fontconfig.defaultFonts = {
+    sansSerif = [ "Nunito" "MiSans" "Noto Sans CJK SC" ];
+    serif = [ "Nunito" "MiSans" "Noto Serif CJK SC" ];
+  };
 
   services.xserver.xkb = {
     layout = "cn";
@@ -84,9 +129,11 @@
 
   nixpkgs.config = {
     allowUnfree = true;
-    # Required by winboat after the 2026-08 flake update.
+    # Required by winboat (electron-40) and koodo-reader (electron-41)
+    # after the 2026-08 / 2026-10 flake updates.
     permittedInsecurePackages = [
       "electron-40.10.5"
+      "electron-41.10.7"
     ];
   };
 

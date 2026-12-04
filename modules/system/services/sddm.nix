@@ -4,7 +4,7 @@
  * Date: 2026-08-04
  * Description: Shared SDDM appearance settings.
  */
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
   # embeddedTheme 可选内置主题；动态壁纸的有：hyprland_kath(mp4)、
   # jake_the_dog(mp4)、pixel_sakura(gif)。
@@ -19,7 +19,7 @@ let
     '';
   });
 in
-{
+lib.mkIf config.services.displayManager.sddm.enable {
   environment.systemPackages = [
     astronautTheme
     pkgs.kdePackages.qtmultimedia

@@ -8,9 +8,12 @@
 {
   imports = [
     ./direnv.nix
-    ./dsh.nix
+    ./edge.nix
+    ./fastfetch.nix
     ./nixvim.nix
     ./qoder-cli.nix
+    ./starship.nix
+    ./terminal.nix
     ./thunderbird.nix
     ./vscode-server.nix
     ./yakuake.nix

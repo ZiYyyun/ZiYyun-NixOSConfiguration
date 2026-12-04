@@ -14,25 +14,28 @@
     # Pinned to a specific revision via a GitHub proxy because github.com is
     # unreachable from this network. To bump it, replace the rev below with the
     # current `nixos-unstable` HEAD (see `git ls-remote` on the proxy).
-    nixpkgs-unstable.url = "https://ghfast.top/https://github.com/NixOS/nixpkgs/archive/e5bdc4a41d4c072fe1e3787eaa0320a384741d44.tar.gz";
+    nixpkgs-unstable.url = "https://ghfast.top/https://github.com/NixOS/nixpkgs/archive/1c89083e451e891152365b799595cf7790a43325.tar.gz";
 
-    # System integration modules.
-    flake-parts.url = "github:hercules-ci/flake-parts";
+    # System integration modules. Like nixpkgs-unstable, these are pinned to
+    # concrete revisions via the ghfast.top GitHub proxy because github.com is
+    # unreachable from this network. To bump one, replace its rev with the
+    # upstream HEAD and run `nix flake update <input>`.
+    flake-parts.url = "https://ghfast.top/https://github.com/hercules-ci/flake-parts/archive/024633cd702b10285db5cb19b40ad48d2399ba60.tar.gz";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs-lib";
-    nixpkgs-lib.url = "github:nix-community/nixpkgs.lib";
-    systems.url = "github:nix-systems/default";
-    nix-flatpak.url = "github:gmodena/nix-flatpak?ref=latest";
-    vscode-server.url = "github:nix-community/nixos-vscode-server";
+    nixpkgs-lib.url = "https://ghfast.top/https://github.com/nix-community/nixpkgs.lib/archive/bdfc468264d9078f56dcf98d6b4e37f539d37399.tar.gz";
+    systems.url = "https://ghfast.top/https://github.com/nix-systems/default/archive/d36eeed142f88b5a636f2e3856a53c61654cf29b.tar.gz";
+    nix-flatpak.url = "https://ghfast.top/https://github.com/gmodena/nix-flatpak/archive/f1f045fc8b35ff59f88982c1752d3f3a42ca6a61.tar.gz";
+    vscode-server.url = "https://ghfast.top/https://github.com/nix-community/nixos-vscode-server/archive/442c629540ed1e85cd2aed813a65b7eaa7ff27c5.tar.gz";
     vscode-server.inputs.flake-parts.follows = "flake-parts";
-    nixos-hardware.url = "github:NixOS/nixos-hardware?ref=master";
+    nixos-hardware.url = "https://ghfast.top/https://github.com/NixOS/nixos-hardware/archive/04c6b94fa104bc23650983a4513aea196794d321.tar.gz";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
-    noctalia.url = "github:noctalia-dev/noctalia";
+    noctalia.url = "https://ghfast.top/https://github.com/noctalia-dev/noctalia/archive/ec13cd01a9c2e2ef215da9d90e6933e1b113b9a6.tar.gz";
     noctalia.inputs.nixpkgs.follows = "nixpkgs";
 
     # Home Manager.
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "https://ghfast.top/https://github.com/nix-community/home-manager/archive/24f2190587513b9c2f73db112a17844ae912d965.tar.gz";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    nixvim.url = "github:nix-community/nixvim/nixos-26.05";
+    nixvim.url = "https://ghfast.top/https://github.com/nix-community/nixvim/archive/4836e77b1798cd42e2de28593bec4c1788da08f5.tar.gz";
     nixvim.inputs.flake-parts.follows = "flake-parts";
     nixvim.inputs.nixpkgs.follows = "nixpkgs";
     nixvim.inputs.systems.follows = "systems";

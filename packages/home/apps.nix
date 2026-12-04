@@ -36,10 +36,12 @@
     customPackages.qwen       # Qwen Studio（通义千问桌面客户端）
     customPackages.flex-movie # Flex Movie（跨平台媒体播放客户端）
     customPackages.cc-switch  # CC Switch（Claude Code/Codex/Gemini 切换，AppImage）
-    customPackages.dsh        # DeepSeek Harness（桌面入口 + dsh CLI）
     customPackages.webapps.doubao     # 豆包（浏览器 PWA）
     customPackages.webapps.qwen-chat  # 千问（浏览器 PWA）
     customPackages.webapps.deepseek   # DeepSeek（浏览器 PWA）
+    customPackages.webapps.douyin     # 抖音（浏览器 PWA）
+    customPackages.webapps.kuaishou   # 快手（浏览器 PWA）
+    customPackages.webapps.bilibili   # 哔哩哔哩（浏览器 PWA）
     customPackages.qoder-cli-cn  # Qoder CN 终端 AI 编程助手
     customPackages.luatools  # 合宙 LuatOS 官方调试/烧录工具（Wine）
   ];

@@ -15,15 +15,15 @@ Current target release: **NixOS 26.05**.
 | Network | NetworkManager, OpenSSH |
 | Audio | PipeWire with ALSA, 32-bit ALSA, PulseAudio compatibility, RTKit |
 | Printing | CUPS |
-| Browser | Firefox through `programs.firefox.enable`; Microsoft Edge in Home Manager packages |
+| Browser | Microsoft Edge in Home Manager packages; declarative extension install via managed policy, bookmarks synced with `edge-export-bookmarks` / `edge-import-bookmarks`; http/https default handler pinned to Edge (FDM 不再抢) |
 | Input method | Fcitx5 + Rime + Chinese addons, with GTK/Qt/X11 session variables |
 | D-Bus | Reference `dbus-daemon` implementation, chosen because `dbus-broker` was unreliable during live rebuilds |
 | Flatpak | `nix-flatpak`, Flathub via SJTU mirror, Tor Browser launcher installed |
 | WinBoat/Windows VM | ThinkPad-P14s enables Docker, KVM/libvirt, and WinBoat prerequisites; the WinBoat GUI owns the Windows container |
-| Home Manager | Git identity, user apps, VS Code Server, Ghostty config, KDE dotfiles, Niri config, nixvim |
+| Home Manager | Git identity, user apps, VS Code Server, Ghostty config, KDE dotfiles, Niri config, nixvim, Starship, fastfetch |
 | Editors | Nixvim/Neovim, VS Code, CLion, Eclipse Embedded CDT, Code::Blocks |
 | Embedded IDEs | STM32CubeMX is kept out of the global system closure because it is a large vendor download that can fail during rebuild; install it only when needed |
-| Terminal | Ghostty installed and configured; VM may need software GL, real machines are the priority |
+| Terminal | Ghostty + Starship (Catppuccin Powerline) + fastfetch + btop，全线 Catppuccin Mocha 统一；VM may need software GL, real machines are the priority |
 | Package GUIs | KDE Discover, GNOME Software, Warehouse, KDE Flatpak KCM, `nix-search-tv` |
 | Desktop shells | Shared KDE Plasma 6 + Niri + Noctalia stack on every host |
 | Theme resources | SDDM Astronaut, Fluent purple icons, Breeze/hicolor icon fallback, Oreo purple cursor |
@@ -123,8 +123,10 @@ Hardware-specific disk choices stay inside each host directory. Bootloader selec
 |       |-- binary/        # official prebuilt binary tarballs
 |       `-- source/        # custom builds from source / npm / plugins
 |-- dotfiles/
+|   |-- edge/           # Edge 书签基线（edge-export/import-bookmarks）
 |   |-- ghostty/
 |   |-- kde/
+|   |-- noctalia/       # 声明源 settings.toml + wallpapers/
 |   `-- niri/
 |-- dev_toolchains/
 |   |-- libs/
@@ -235,6 +237,10 @@ Home Manager is wired in `flake.nix` and imports `modules/home/default.nix`, `pa
 - Git username/email
 - nixvim
 - VS Code Server
+- Starship prompt (Catppuccin Powerline) — `programs/starship.nix`
+- Terminal beautification — `programs/terminal.nix` (btop Catppuccin theme, Yakuake default skin)
+- fastfetch system info banner — `programs/fastfetch.nix`
+- Edge bookmarks sync + http/https default handler — `programs/edge.nix`
 - config file links for repository-managed dotfiles
 
 `packages/home/default.nix` keeps the user package list:
@@ -257,10 +263,13 @@ Real dotfiles live in `dotfiles/`:
 
 ```text
 dotfiles/
+|-- edge/           # Edge 书签基线（配合 edge-export/import-bookmarks）
 |-- ghostty/
 |-- kde/
 |   `-- config/
 |-- noctalia/
+|   |-- settings.toml        # Noctalia 声明源
+|   `-- wallpapers/          # 壁纸库（部署到 ~/Pictures/Wallpapers）
 `-- niri/
 ```
 
@@ -279,6 +288,11 @@ Caveats:
   first if you want to keep the new values.
 - Text editors that write in place (VS Code, vim, nano) keep the symlink
   intact.
+- Noctalia is the exception: `config-files/noctalia.nix` uses an activation
+  script that **copies** `settings.toml` + wallpapers to `~/.local/state/noctalia/`
+  and `~/Pictures/Wallpapers/` on every switch instead of symlinking —
+  Noctalia must be able to write its settings file, and a nix store symlink
+  is read-only (which made wallpaper/theme panels appear empty).
 
 ## Nixvim
 
@@ -328,9 +342,9 @@ User packages:
 Local derivations:
 
 - `packages/custom/dist/trae-code/default.nix`
-- `packages/custom/source/deepseek-harness/default.nix` builds DeepSeek Harness
-  as the independent `.#dsh` package. Home Manager installs its CLI and a
-  desktop entry that launches `dsh web`; it is not part of the Node dev shell.
+- `packages/custom/dist/webapps/default.nix` — 浏览器原生 PWA 桌面应用（Edge `--app` 模式，与主 Edge 共享 profile 登录态；每个 PWA 使用独立窗口类，任务栏图标与 Edge 分离）：豆包、千问、DeepSeek、抖音、快手、哔哩哔哩
+- `packages/custom/dist/{codebuddy,qwen,flex-movie,cc-switch,qoder}/default.nix`
+- `packages/custom/winapps` — Wine 打包的 Windows 应用
 
 ## Embedded Development
 
@@ -530,6 +544,26 @@ The Android images are provisioned **declaratively** — no manual download:
   boot; with preinstalled images present it skips all OTA downloads and
   finishes locally in seconds (idempotent: re-runs are no-ops).
 
+The same init service also provisions two compatibility layers (both
+declaratively pinned, flows mirror `casualsnek/waydroid_script`):
+
+- **libndk (ARM→x86 translation)**: `fetchzip` of Google's
+  `vendor_google_proprietary_ndk_translation-prebuilt`, copied into
+  `/var/lib/waydroid/overlay/system` with `abilist`/`native-bridge` props
+  merged into `waydroid.cfg`. Without it, arm64-only APKs fail with
+  `INSTALL_FAILED_NO_MATCHING_ABIS`.
+- **Window integration**: `persist.waydroid.multi_windows=true` is injected
+  through the same `[properties]` merge, so the Android UI opens as a
+  resizable desktop window instead of a borderless fullscreen surface (KDE
+  included; wlroots compositors already float it by default).
+- **Vulkan hardware drivers disabled**: overlayfs whiteouts hide
+  `vulkan.intel/intel_hasvk/radeon/virtio.so` from the vendor overlay, so ARM
+  apps (Flutter/Impeller, games) that call `vkCreateSwapchainKHR` through the
+  translation layer fall back to GLES instead of SIGSEGVing in
+  `AHardwareBuffer_getNativeHandle`. `vulkan.lvp`/`pastel` (software) stay as
+  fallback. Whiteouts must be created **after** the last `waydroid init`
+  because init runs `remove_overlay()` which clears the `overlay_rw` upperdir.
+
 `nixos-rebuild` therefore downloads and stages the images automatically (the
 ~1.5 GB image comes from a domestic mirror, so it is fast in China). To bump
 the image version, replace the `url`/`sha256` in `waydroid.nix` (compute the
@@ -712,8 +746,6 @@ journalctl -u flake-auto-update
 | flex-movie | Tauri `latest.json` manifest | fully automatic |
 | codebuddy | GitHub Makefile (`CB_VERSION`/`CB_BUILD`/`CB_HASH`) | fully automatic |
 | qwen | GitHub releases tag | fully automatic |
-| dsh | npm dist-tags (`@deepseek-ai/dsh`) | fully automatic (lock regenerated, npmDepsHash auto-calibrated) |
-| dsh-plugins | npm metadata + pinned GitHub revisions | `--bump dsh-plugins` updates both GitHub plugins safely |
 | qoder | URL has no version (always latest) | needs explicit `--bump qoder <ver>` |
 | trae-code | no machine-readable manifest | needs explicit `--bump trae-code <ver>` |
 | webapps / winapps / vendored | static packages | no update needed |

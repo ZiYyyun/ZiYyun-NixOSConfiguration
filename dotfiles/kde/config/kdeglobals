@@ -7,6 +7,11 @@
 AccentColor=255,46,136
 ColorScheme=BreezeDark
 LastUsedCustomAccentColor=255,46,136
+font=Nunito,10,-1,5,50,0,0,0,0,0
+menuFont=Nunito,10,-1,5,50,0,0,0,0,0
+smallFont=Nunito,9,-1,5,50,0,0,0,0,0
+statusbarFont=Nunito,10,-1,5,50,0,0,0,0,0
+toolBarFont=Nunito,10,-1,5,50,0,0,0,0,0
 
 [KDE]
 contrast=4

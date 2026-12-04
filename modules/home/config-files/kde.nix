@@ -53,6 +53,10 @@ in
     x11.enable = true;
   };
 
+  # GTK 全局 UI 字体：西文 Nunito（圆润），中文经 fontconfig 回退到 MiSans。
+  # Qt/KDE 走 dotfiles 里的 kdeglobals（font=Nunito，随 activation 强制覆盖）。
+  gtk.font.name = "Nunito 11";
+
   # 壁纸目录 KDE 不会写，用普通链接即可。
   xdg.dataFile = lib.mkMerge [
     {

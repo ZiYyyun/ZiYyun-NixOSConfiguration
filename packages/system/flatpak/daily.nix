@@ -17,7 +17,6 @@
     "com.spotify.Client"
     "io.github.qier222.YesPlayMusic"
     "com.obsproject.Studio"
-    "com.valvesoftware.Steam"
     "org.gnome.SoundRecorder"
     # 网络/下载
     "org.torproject.torbrowser-launcher"

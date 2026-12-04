@@ -21,5 +21,6 @@
     # package profile.
     # lmstudio
     saber
+    flclash
   ];
 }

@@ -10,7 +10,8 @@
     ./ghostty.nix
     ./kde.nix
     ./niri.nix
-    ./noctalia.nix
+    # Temporarily disabled while upstream noctalia flake has dirtyShortRev bug.
+    # ./noctalia.nix
     ./user-dirs.nix
   ];
 }

@@ -65,11 +65,11 @@
 
 stdenv.mkDerivation rec {
   pname = "codebuddy";
-  version = "4.11.3";
+  version = "4.12.0";
 
   src = fetchurl {
-    url = "https://download.codebuddy.cn/aiide/linux-x64/CodeBuddy-linux-x64-4.11.3.37298507-2345dde1-cn.deb";
-    hash = "sha256-0HcKRWNTUibarOClfzmBK8iiOqdYBzoG+3eFfv6oiOg=";
+    url = "https://download.codebuddy.cn/aiide/linux-x64/CodeBuddy-linux-x64-4.12.0.37847260-b4c35ed0-cn.deb";
+    hash = "sha256-HW2I6xO7BPSVP8NwITDyjNi7iwpWiM1QIyMP8s/N9/A=";
   };
 
   nativeBuildInputs = [

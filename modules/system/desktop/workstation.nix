@@ -10,6 +10,11 @@
   imports = [
     ./kde.nix
     ./niri.nix
-    ./noctalia.nix
+    # Temporarily disabled while upstream noctalia flake has dirtyShortRev bug.
+    # ./noctalia.nix
   ];
+
+  # Steam 原生包（nixpkgs steam 模块：udev 规则、32 位 GL（enable32Bit）、
+  # 字体等由模块自动配置，见 nixos/modules/programs/steam.nix）。
+  programs.steam.enable = true;
 }

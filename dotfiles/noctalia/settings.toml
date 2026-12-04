@@ -20,11 +20,11 @@ widget_order = [ "lockscreen-login-box@eDP-1" ]
     [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
     box_height = 196.0
     box_width = 810.0
-    cx = 830.1336669921875
-    cy = 860.058349609375
+    cx = 853.99993896484375
+    cy = 885.00006103515625
     output = "eDP-1"
-    placement_height = 1000.0
-    placement_width = 1600.0
+    placement_height = 1029.0
+    placement_width = 1646.0
     rotation = 0.0
     type = "login_box"
 
@@ -47,8 +47,26 @@ widget_order = [ "lockscreen-login-box@eDP-1" ]
 [shell.panel]
 transparency_mode = "glass"
 
+# 主题锁定 Catppuccin（builtin），dark 模式。
+# 注意：本文件是声明源，运行时副本在
+# ~/.local/state/noctalia/settings.toml（Noctalia 会自由写它，不要做成
+# 指向本文件的符号链接，否则 Noctalia 会写穿覆盖本文件）。
+[theme]
+builtin = "Catppuccin"
+community_palette = "Oxocarbon"
+mode = "dark"
+source = "builtin"
+wallpaper_scheme = "m3-content"
+
+# 壁纸库目录 = Noctalia 默认扫描目录（选择器从这里列壁纸，缺目录会空）。
+# 壁纸本体由 home-manager activation 从 dotfiles/noctalia/wallpapers/ 部署。
+[wallpaper]
+enabled = true
+fill_mode = "crop"
+directory = "~/Pictures/Wallpapers"
+
 [wallpaper.default]
-path = "/nix/store/xfv5vqzyb31ksa86fm363a11ddddmrrr-noctalia-5.0.0/share/noctalia/assets/noctalia-wallpaper.png"
+path = "/home/ziyun/Pictures/Wallpapers/noctalia-wallpaper.png"
 
 [wallpaper.last]
-path = "/nix/store/xfv5vqzyb31ksa86fm363a11ddddmrrr-noctalia-5.0.0/share/noctalia/assets/noctalia-wallpaper.png"
+path = "/home/ziyun/Pictures/Wallpapers/noctalia-wallpaper.png"
