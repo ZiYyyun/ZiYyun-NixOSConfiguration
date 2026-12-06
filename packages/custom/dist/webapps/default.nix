@@ -12,9 +12,11 @@
  *   默认 profile（~/.config/microsoft-edge）。这样 PWA 与 Edge 的 cookies/登录态
  *   完全互通 —— 在 Edge 里登录一次，抖音/快手/B站/豆包等 PWA 直接带着登录态打开。
  *
- *   窗口归类：每个 WebApp 用包名作为独立窗口类，wrapper 传 --class，
- *   desktop entry 写 StartupWMClass，使 KDE/niri 任务栏按应用显示各自图标，
- *   不与主 Edge 窗口合并。
+ *   窗口类（--class）不能用：PWA 与 Edge 共用同一个 profile，Chromium 只有
+ *   一个浏览器主进程，--class 是进程级参数——后启动的 PWA 会复用已在跑的
+ *   进程并忽略自己的 --class，于是「谁先启动，所有窗口就都归谁」。实测过
+ *   加上 --class=douyin 后，正常登录的 Edge 窗口会被系统当成抖音。所以
+ *   这里刻意不传 --class/StartupWMClass，所有 Edge 窗口统一归到 Edge 图标。
  *
  * 更新：加新站点只需在 sites 里加一组记录即可（可自定义品牌 SVG 图标）。
  */
@@ -35,7 +37,6 @@ let
     , color # 默认图标背景色（#RRGGBB），仅在无自定义 svg 时使用
     , glyph # 默认图标上的字符（如 豆 / Q / D），仅在无自定义 svg 时使用
     , svg ? null # 自定义品牌 SVG（256x256），优先级高于 color/glyph
-    , wmClass ? name # 窗口类（--class / StartupWMClass），默认用包名，便于任务栏按应用归类
     }:
     let
       svgIcon = writeText "${name}-icon.svg" (
@@ -73,10 +74,13 @@ let
         install -m644 "${svgIcon}" $out/share/icons/hicolor/scalable/apps/${name}.svg
 
         # 不指定 --user-data-dir → 与主 Edge 共用默认 profile，登录态互通。
+        # 不传 --class：共用 profile 时 Chromium 只有一个主进程，--class 是
+        # 进程级参数，会让所有 Edge 窗口被归到最先启动的 PWA 名下（实测会把
+        # 正常 Edge 窗口认成抖音）。
         cat > $out/bin/${name} <<EOF
         #!/usr/bin/env bash
         exec "${microsoft-edge}/bin/microsoft-edge" --no-sandbox \
-          --class=${wmClass} --app="${url}" "\$@"
+          --app="${url}" "\$@"
         EOF
         chmod +x $out/bin/${name}
 
@@ -90,7 +94,6 @@ let
         Categories=Network;Chat;Web;
         Icon=$out/share/icons/hicolor/scalable/apps/${name}.svg
         StartupNotify=true
-        StartupWMClass=${wmClass}
         EOF
         runHook postInstall
       '';

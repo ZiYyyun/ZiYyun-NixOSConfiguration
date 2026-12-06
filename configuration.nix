@@ -91,11 +91,14 @@
     (pkgs.callPackage ./packages/custom/source/misans { })
   ];
 
-  # 系统默认字体（fontconfig sans-serif/serif 回退链）：西文用 Nunito，
-  # 中文落到 MiSans；monospace 不动（终端/代码保持 JetBrains Mono 等宽）。
+  # 系统默认字体（fontconfig 回退链）：西文用 Nunito，中文落到 MiSans，
+  # 等宽走 JetBrainsMono Nerd Font，中文回退到 Noto Sans Mono CJK **SC**
+  # （不写死 SC 的话会落到 JP 变体，中文字形是日文写法）。
+  # 之前只设了 sans/serif，monospace 实际回落到 DejaVu Sans Mono。
   fonts.fontconfig.defaultFonts = {
     sansSerif = [ "Nunito" "MiSans" "Noto Sans CJK SC" ];
     serif = [ "Nunito" "MiSans" "Noto Serif CJK SC" ];
+    monospace = [ "JetBrainsMono Nerd Font" "Noto Sans Mono CJK SC" ];
   };
 
   services.xserver.xkb = {

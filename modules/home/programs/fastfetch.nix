@@ -16,7 +16,6 @@
     {
       "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
       "logo": {
-        "type": "nixos",
         "color": { "1": "blue", "2": "cyan" }
       },
       "display": {

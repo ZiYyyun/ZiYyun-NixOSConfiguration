@@ -9,6 +9,7 @@
   imports = [
     ./ghostty.nix
     ./kde.nix
+    ./libreoffice.nix
     ./niri.nix
     # Temporarily disabled while upstream noctalia flake has dirtyShortRev bug.
     # ./noctalia.nix

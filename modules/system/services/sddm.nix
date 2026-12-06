@@ -20,18 +20,30 @@ let
   # 主题实际加载的配置文件（metadata.desktop 的 ConfigFile=Themes/pixel_sakura.conf）。
   themeConf = "Themes/pixel_sakura.conf";
 
-  # 逐键 sed 覆盖；键不存在时 sed 无副作用。
+  # 逐键 sed 覆盖主题 conf。
+  # 注意：nixpkgs 的 sddm-astronaut 包里 installPhase 没有 runHook postInstall，
+  # 所以覆盖必须写进 installPhase（用 postInstall 会被静默丢弃）。
   applyOverrides = ''
-    conf="$out/share/sddm/themes/sddm-astronaut-theme/${themeConf}"
+    themeDir="$out/share/sddm/themes/sddm-astronaut-theme"
+    conf="$themeDir/${themeConf}"
     if [ -f "$conf" ]; then
-      chmod u+w "$conf"
+      # sed -i 会在同目录建临时文件，所以目录本身也必须有写权限。
+      chmod u+w "$themeDir/Themes" "$conf"
       ${lib.concatStringsSep "\n" (lib.mapAttrsToList (
         k: v: ''sed -i 's|^${k}=.*|${k}="${v}"|' "$conf"''
       ) themeOverrides)}
       echo "sddm-astronaut: 已覆盖 ${toString (lib.attrNames themeOverrides)}"
     else
-      echo "sddm-astronaut: 未找到 $conf，跳过缩放覆盖" >&2
+      echo "sddm-astronaut: 未找到 $conf，主题配置覆盖失败" >&2
       exit 1
+    fi
+  '';
+
+  # 字体同步：把主题自带字体暴露到 share/fonts，供 fontconfig 发现。
+  syncFonts = ''
+    if [ -d "$out/share/sddm/themes/sddm-astronaut-theme/Fonts" ]; then
+      mkdir -p "$out/share/fonts"
+      cp -r "$out/share/sddm/themes/sddm-astronaut-theme/Fonts/"* "$out/share/fonts/"
     fi
   '';
 
@@ -40,13 +52,8 @@ let
   astronautTheme = (pkgs.sddm-astronaut.override {
     embeddedTheme = "pixel_sakura";
   }).overrideAttrs (oldAttrs: {
-    postInstall = (oldAttrs.postInstall or "") + ''
-      if [ -d "$out/share/sddm/themes/sddm-astronaut-theme/Fonts" ]; then
-        mkdir -p "$out/share/fonts"
-        cp -r "$out/share/sddm/themes/sddm-astronaut-theme/Fonts/"* "$out/share/fonts/"
-      fi
-    ''
-    + lib.optionalString (themeOverrides != { }) applyOverrides;
+    installPhase = (oldAttrs.installPhase or "") + syncFonts
+      + lib.optionalString (themeOverrides != { }) applyOverrides;
   });
 in
 {

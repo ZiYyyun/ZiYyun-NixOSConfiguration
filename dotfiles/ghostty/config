@@ -4,7 +4,10 @@
 #   https://ghostty.org/docs/config
 
 # ── 字体：JetBrainsMono Nerd Font（供 starship/fastfetch 图标）──
+# font-family 可重复出现，后续条目作为缺字回退。中文必须显式指定等宽
+# CJK 字体，否则会落到 MiSans（比例字体），终端里中英文宽度对不齐。
 font-family = "JetBrainsMono Nerd Font"
+font-family = "Noto Sans Mono CJK SC"
 font-size = 13
 font-thicken = true
 adjust-cell-height = 2
