@@ -169,10 +169,16 @@ stdenv.mkDerivation rec {
       exit 1
     fi
 
+    # 修正 desktop entry 的 Exec：上游 .deb 写死 FHS 路径
+    # /usr/share/trae-cn/bin/trae-cn，在 NixOS 上不存在，导致菜单点了没反应。
+    # 注意上游路径在 2.3.90452 之后从 trae-cn/ 改成了 trae-cn/bin/，
+    # 所以用宽松匹配（可选中段路径），不要写死成某一种。
+    for f in $out/share/applications/*.desktop; do
+      [ -f "$f" ] || continue
+      sed -i -E "s|^Exec=/usr/share/trae-cn/(bin/)?trae-cn|Exec=$out/bin/trae-code|" "$f"
+    done
+
     if [ -f "$out/share/applications/trae-cn.desktop" ]; then
-      # 精确替换：Action 内的 --new-window 行与主 Exec 行分别处理，避免互相覆盖。
-      sed -i "s|^Exec=/usr/share/trae-cn/trae-cn --new-window %F|Exec=$out/bin/trae-code --new-window %F|" $out/share/applications/trae-cn.desktop
-      sed -i "s|^Exec=/usr/share/trae-cn/trae-cn %F|Exec=$out/bin/trae-code %F|" $out/share/applications/trae-cn.desktop
       mv $out/share/applications/trae-cn.desktop $out/share/applications/trae-code.desktop
     fi
 

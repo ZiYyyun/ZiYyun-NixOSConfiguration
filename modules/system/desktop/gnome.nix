@@ -86,10 +86,22 @@ in
       picture-uri-dark = "file://${wallpaper}";
       picture-options = "zoom";
     };
+    # 锁屏壁纸（Super+L / 合盖唤醒后的界面）。GNOME 50 的 lockscreen
+    # 直接复用这里的 picture-uri；不写的话会回退到 Adwaita 默认壁纸。
     "org/gnome/desktop/screensaver" = {
       picture-uri = "file://${wallpaper}";
       picture-uri-dark = "file://${wallpaper}";
       picture-options = "zoom";
+    };
+    # 扩展启用状态也写进用户 dconf：上面的 extraGSettingsOverrides 只是
+    # 系统级「默认值」，一旦 dconf 里存在同名键（例如在 GNOME Tweaks 里
+    # 手动改过），用户值会覆盖系统默认，导致扩展时有时无。这里显式固化。
+    "org/gnome/shell" = {
+      enabled-extensions = [
+        "appindicatorsupport@rgcjonas.gmail.com"
+        "dash-to-dock@micxgx.gmail.com"
+      ];
+      disabled-extensions = [ ];
     };
     "org/gnome/shell/extensions/dash-to-dock" = {
       dock-position = "BOTTOM";
