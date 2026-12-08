@@ -13,8 +13,10 @@
 #   flex-movie   https://flex-download.pages.dev/updates/latest.json (Tauri 清单)
 #   qwen         GitHub releases (youssefvdel/qwen-studio)
 #   codebuddy    JipZeonGit/codebuddy-ide-cn-linux 的 Makefile (CB_*)
-#   qoder        URL 不带版本号(永远最新)，check 仅提示；bump 需显式给版本号
-#   trae-code    无机器可读清单，bump 需显式给版本号
+#   qoder        URL 固定(永远最新)。用远端 Last-Modified/Content-Length 指纹判断
+#                是否变化，变了才下载 deb，版本号从 deb control 里读 → 全自动
+#   trae-code    URL 里带版本号且官方无清单/索引接口，无法探测新版本；
+#                bump 时给出版本号即可（hash 自动算）
 #   webapps/winapps/其余 vendored 静态包  无上游版本，跳过
 #
 # bump 只改文件里的 version/hash 并用 `nix store prefetch-file` 预取真实 hash。
@@ -41,7 +43,7 @@ while [ $# -gt 0 ]; do
         --bump)   MODE="bump" ;;
         --all)    ALL=1 ;;
         --verify) VERIFY=1 ;;
-        -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
         *) if [ -z "$PKG" ]; then PKG="$1"
            elif [ -z "$EXPLICIT_VER" ]; then EXPLICIT_VER="$1"
            else echo "多余参数: $1" >&2; exit 1; fi ;;
@@ -54,6 +56,31 @@ cur() { nix eval --raw ".#packages.x86_64-linux.$1.version" 2>/dev/null || echo 
 
 # 预取 URL 的 SRI hash
 prefetch() { nix store prefetch-file "$1" --json | jq -r '.hash'; }
+
+# —— qoder：URL 永远指向最新版，没有版本号可用 ——
+QODER_URL="https://ide.qoder.com.cn/qoder/release/lastest/qoder-cn_amd64.deb"
+# 远端指纹缓存（Last-Modified|Content-Length）。体积 187MB，不能用「每次下载再比 hash」
+# 的方式检查更新，先用 HEAD 指纹判断，变了才真正下载。
+QODER_FP_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/ziyun-nixos/qoder-upstream.fp"
+
+qoder_remote_fp() {
+    local h; h=$(curl -sIL --max-time 30 "$QODER_URL" 2>/dev/null || true)
+    h=${h//$'\r'/}
+    printf '%s|%s' \
+        "$(sed -n 's/^[Ll]ast-[Mm]odified: *//p' <<<"$h" | tail -1)" \
+        "$(sed -n 's/^[Cc]ontent-[Ll]ength: *//p' <<<"$h" | tail -1)"
+}
+
+# deb 的 control Version 字段（如 1.25.1 或 1.26.0-1745400000，统一取前面的数字段）
+deb_version() {
+    local out
+    if command -v dpkg-deb >/dev/null 2>&1; then
+        out=$(dpkg-deb -f "$1" Version)
+    else
+        out=$(nix shell nixpkgs#dpkg -c dpkg-deb -f "$1" Version)
+    fi
+    sed -n 's/^[^0-9]*\([0-9][0-9.]*\).*/\1/p' <<<"$out" | head -1
+}
 
 # —— 上游最新版本探测 ——
 up_flex_movie()  { curl -sL "https://flex-download.pages.dev/updates/latest.json" | jq -r .version; }
@@ -95,10 +122,36 @@ bump_codebuddy() { # $1=fullVer "4.11.3.37298507-2345dde1"
     echo "  已更新 $f → version=$short url=...$1... hash=${new_hash:0:20}..."
 }
 
+# qoder 是否有新版本（0=有）。顺带把新指纹记到 QODER_NEW_FP 供 bump 后落盘。
+qoder_changed() {
+    local fp; fp=$(qoder_remote_fp)
+    [ -n "${fp%%|*}" ] || return 1                  # 拿不到响应头就当作无更新
+    [ "$fp" != "$(cat "$QODER_FP_CACHE" 2>/dev/null || true)" ] || return 1
+    QODER_NEW_FP="$fp"
+    return 0
+}
+
+# 全自动：下载最新 deb → hash 由 prefetch 得出 → version 从 deb control 读
+bump_qoder() {
+    local f="packages/custom/dist/qoder/default.nix" json path hash ver
+    json=$(nix store prefetch-file "$QODER_URL" --json)
+    # 新版本 nix 输出 storePath，老版本是 path
+    path=$(jq -r '.storePath // .path' <<<"$json")
+    hash=$(jq -r '.hash' <<<"$json")
+    ver=$(deb_version "$path")
+    if [ -z "$ver" ]; then echo "  读不出 deb 版本号，放弃本次 bump" >&2; return 1; fi
+    set_version "$f" "$ver"
+    set_hash "$f" "$hash"
+    mkdir -p "$(dirname "$QODER_FP_CACHE")"
+    printf '%s' "${QODER_NEW_FP:-$(qoder_remote_fp)}" > "$QODER_FP_CACHE"
+    echo "  已更新 $f → version=$ver hash=${hash:0:20}..."
+}
+
 # —— 定义自动化包表: attr|类型|上游探测函数名 ——
 AUTO_PKGS="flex-movie|simple|flex_movie
 qwen|simple|qwen
-codebuddy|codebuddy|codebuddy"
+codebuddy|codebuddy|codebuddy
+qoder|qoder|qoder"
 
 # --verify 模式：bump 后跑 nix build 验证，失败则回退该包改动
 verify_pkg() {
@@ -134,12 +187,19 @@ case "$MODE" in
 check)
     for line in $AUTO_PKGS; do
         IFS='|' read -r attr _ name <<<"$line"
+        if [ "$name" = qoder ]; then
+            if qoder_changed; then
+                printf "  %-12s %-16s (→)   上游已更新，可 --bump qoder\n" qoder "$(cur qoder-cn)"
+            else
+                printf "  %-12s %-16s (=)   已是最新（HEAD 指纹未变）\n" qoder "$(cur qoder-cn)"
+            fi
+            continue
+        fi
         latest=$(up_"$name")
         [ "$name" = codebuddy ] && latest="${latest%.*-*}"  # attr 只存短版本，比对前去掉 .build-hash
         check_one "$attr" "$latest"
     done
-    echo "  qoder         $(cur qoder-cn)  (i)   URL 无版本号，需 --bump qoder <版本> 手动升级"
-    echo "  trae-code     $(cur trae-code)  (i)   无清单源，需 --bump trae-code <版本> 手动升级"
+    echo "  trae-code     $(cur trae-code)  (i)   上游无清单/索引，需 --bump trae-code <版本> 手动升级"
     echo "  webapps/winapps/vendored   (i)   静态包，无上游版本"
     ;;
 bump)
@@ -147,10 +207,16 @@ bump)
     if [ "$ALL" = 1 ]; then
         for line in $AUTO_PKGS; do
             IFS='|' read -r attr kind name <<<"$line"
+            nf="packages/custom/dist/$attr/default.nix"
+            if [ "$kind" = qoder ]; then
+                qoder_changed || continue
+                echo "→ qoder $(cur qoder-cn) → 上游已更新"
+                bump_qoder && maybe_verify qoder-cn "$nf"
+                continue
+            fi
             local_ver=$(cur "$attr"); latest=$(up_"$name")
             if [ "$local_ver" != "$latest" ]; then
                 echo "→ $attr $local_ver → $latest"
-                nf="packages/custom/dist/$attr/default.nix"
                 case "$kind" in
                     simple)    bump_simple "$attr" "$attr" "$latest" "$(file_url "$nf")"
                                maybe_verify "$attr" "$nf" ;;
@@ -173,10 +239,14 @@ bump)
                 bump_simple trae-code trae-code "$EXPLICIT_VER" "$(file_url "$nf")"
                 maybe_verify trae-code "$nf" ;;
             qoder)
-                [ -n "$EXPLICIT_VER" ] || { echo "qoder URL 无版本号: ./update.sh --bump qoder <版本>"; exit 1; }
                 nf="packages/custom/dist/qoder/default.nix"
-                bump_simple qoder qoder "$EXPLICIT_VER" "$(file_url "$nf")"
-                maybe_verify qoder "$nf" ;;
+                if [ -n "$EXPLICIT_VER" ]; then
+                    # 手动指定版本时仍按老的 URL 模板走（hash 自动算）
+                    bump_simple qoder qoder "$EXPLICIT_VER" "$(file_url "$nf")"
+                else
+                    bump_qoder || exit 1   # 不带版本号：自动读上游 deb 的 control
+                fi
+                maybe_verify qoder-cn "$nf" ;;
             codebuddy)
                 v="${EXPLICIT_VER:-$(up_codebuddy)}"
                 nf="packages/custom/dist/codebuddy/default.nix"

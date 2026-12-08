@@ -13,6 +13,7 @@
   qwen = pkgs.callPackage ./dist/qwen { };
   flex-movie = pkgs.callPackage ./dist/flex-movie { };
   cc-switch = pkgs.callPackage ./dist/cc-switch { };
+  cisco-packet-tracer = pkgs.callPackage ./dist/cisco-packet-tracer { };
 
   webapps = pkgs.callPackage ./dist/webapps { };
   yakuake-skins = pkgs.callPackage ./source/yakuake-skins { };
