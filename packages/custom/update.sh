@@ -15,8 +15,10 @@
 #   codebuddy    JipZeonGit/codebuddy-ide-cn-linux 的 Makefile (CB_*)
 #   qoder        URL 固定(永远最新)。用远端 Last-Modified/Content-Length 指纹判断
 #                是否变化，变了才下载 deb，版本号从 deb control 里读 → 全自动
-#   trae-code    URL 里带版本号且官方无清单/索引接口，无法探测新版本；
-#                bump 时给出版本号即可（hash 自动算）
+#   trae-code    官方 CDN 无版本清单/索引（latest.json、目录列举都是 404），
+#                但 Trae 自己的更新检查会把新版本下载地址写进日志
+#                (~/.config/Trae CN/logs/**)，从中取最大版本号 → 全自动；
+#                也可手动 --bump trae-code <版本> 指定。
 #   webapps/winapps/其余 vendored 静态包  无上游版本，跳过
 #
 # bump 只改文件里的 version/hash 并用 `nix store prefetch-file` 预取真实 hash。
@@ -93,6 +95,17 @@ up_codebuddy()   { local mk v b h
                    b=$(sed -n 's/^.*CB_BUILD[[:space:]]*:=[[:space:]]*\([0-9]*\).*/\1/p' <<<"$mk")
                    h=$(sed -n 's/^.*CB_HASH[[:space:]]*:=[[:space:]]*\([0-9a-f]*\).*/\1/p' <<<"$mk")
                    [ -n "$v$b$h" ] && echo "$v.$b-$h"; }
+# trae-code: 解析 Trae 自己日志里的更新下载地址。
+# 上界是最近一次运行 Trae 时它检测到的版本——没检测到就保持当前版本，
+# 不会误降级（配合下面的 is_newer 使用）。
+up_trae()        { local d="${TRAE_LOG_DIR:-$HOME/.config/Trae CN/logs}" v
+                   [ -d "$d" ] || return 0
+                   v=$(grep -rhoE "releases/stable/[0-9]+(\.[0-9]+)+/linux/TRAE_CN-linux-x64\.deb" "$d" 2>/dev/null \
+                       | sed -E 's|.*/stable/([0-9.]+)/.*|\1|' | sort -V | tail -1)
+                   [ -n "$v" ] && echo "$v"; }
+
+# 上游确实更新了才返回 0（$1=当前 $2=上游），避免上游探测失败/回退导致降级
+is_newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" = "$2" ]; }
 
 # 取文件里第一处 fetchurl url（模板，含 ${version} 占位）
 file_url() { sed -n 's/^.*url = "\([^"]*\)".*/\1/p' "$1" | head -1; }
@@ -150,6 +163,7 @@ bump_qoder() {
 # —— 定义自动化包表: attr|类型|上游探测函数名 ——
 AUTO_PKGS="flex-movie|simple|flex_movie
 qwen|simple|qwen
+trae-code|simple|trae
 codebuddy|codebuddy|codebuddy
 qoder|qoder|qoder"
 
@@ -199,7 +213,6 @@ check)
         [ "$name" = codebuddy ] && latest="${latest%.*-*}"  # attr 只存短版本，比对前去掉 .build-hash
         check_one "$attr" "$latest"
     done
-    echo "  trae-code     $(cur trae-code)  (i)   上游无清单/索引，需 --bump trae-code <版本> 手动升级"
     echo "  webapps/winapps/vendored   (i)   静态包，无上游版本"
     ;;
 bump)
@@ -215,7 +228,7 @@ bump)
                 continue
             fi
             local_ver=$(cur "$attr"); latest=$(up_"$name")
-            if [ "$local_ver" != "$latest" ]; then
+            if is_newer "$local_ver" "$latest"; then
                 echo "→ $attr $local_ver → $latest"
                 case "$kind" in
                     simple)    bump_simple "$attr" "$attr" "$latest" "$(file_url "$nf")"
@@ -234,9 +247,11 @@ bump)
                 bump_simple "$PKG" "$PKG" "$v" "$(file_url "$nf")"
                 maybe_verify "$PKG" "$nf" ;;
             trae-code)
-                [ -n "$EXPLICIT_VER" ] || { echo "trae-code 无清单源: ./update.sh --bump trae-code <版本>"; exit 1; }
+                # 不给版本号时从 Trae 日志里取（顶上角更新提示落盘的位置）
+                v="${EXPLICIT_VER:-$(up_trae)}"
+                [ -n "$v" ] || { echo "trae-code: 日志里没有新版本信息，请手动给版本号: ./update.sh --bump trae-code <版本>"; exit 1; }
                 nf="packages/custom/dist/trae-code/default.nix"
-                bump_simple trae-code trae-code "$EXPLICIT_VER" "$(file_url "$nf")"
+                bump_simple trae-code trae-code "$v" "$(file_url "$nf")"
                 maybe_verify trae-code "$nf" ;;
             qoder)
                 nf="packages/custom/dist/qoder/default.nix"
