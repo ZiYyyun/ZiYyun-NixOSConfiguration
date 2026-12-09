@@ -1,25 +1,4 @@
-/**
- * File: wine-app.nix
- * Author: ziyun
- * Date: 2026-08-20
- * Description: Reusable template for packaging a Windows application with Wine.
- *
- * Two modes:
- *   - "extract": unpack the source and run the main exe directly (green
- *     software like FeiQ). No installation step.
- *   - "firstrun-install": the installer ships in the store; the wrapper runs
- *     it once into the user's WINEPREFIX on first launch. Use `installCmd`
- *     for installers with special silent flags (e.g. InstallShield response
- *     files), or `installer`+`installerArgs` for plain NSIS-style /S.
- *
- * CJK fonts: on first launch the wrapper copies wqy-zenhei into the Wine
- * prefix and registers SimSun substitutes, so Chinese apps render correctly
- * regardless of the host fontconfig.
- *
- * The wrapper is fully reproducible: software bits come from the Nix store,
- * the WINEPREFIX is created deterministically under
- * ~/.local/share/winapps/<pname> (user data survives rebuilds).
- */
+# wine-app.nix：Wine 打包 Windows 应用的通用模板，extract（直接跑 exe）与 firstrun-install（首次启动装进 WINEPREFIX）两种模式。
 {
   lib,
   pkgs,
@@ -29,49 +8,36 @@
 {
   pname,
   version,
-  src,                       # fetchurl/fetchzip result or local path
+  src,                       # fetchurl/fetchzip 结果或本地路径
   mode ? "extract",          # "extract" | "firstrun-install"
-  mainExe ? null,            # extract mode: main exe relative to $out/lib/<pname>
-  installer ? null,          # firstrun-install mode: installer file name in src
-  installerArgs ? "/S",      # firstrun-install mode: silent args (NSIS style)
-  installCmd ? null,         # firstrun-install mode: full install command template
-                             # ($APP_DIR / $WINEPREFIX available, e.g. for
-                             #  InstallShield response files)
-  preInstall ? "",           # extra shell after files are copied to $out/lib/<pname>
-  unpackPhase ? null,        # custom unpack (needed when the archive has no top dir)
-  extraNativeBuildInputs ? [ ],  # extra build tools (e.g. unshield)
-  exeSearchDir ? "Program Files",  # firstrun-install: dir under drive_c to find the app exe
+  mainExe ? null,            # extract 模式：$out/lib/<pname> 下的主 exe
+  installer ? null,          # firstrun-install 模式：src 里的安装包文件名
+  installerArgs ? "/S",      # 静默安装参数（NSIS 风格）
+  installCmd ? null,         # 自定义安装命令，可用 $APP_DIR / $WINEPREFIX
+                             # （如 InstallShield 响应文件）
+  preInstall ? "",           # 文件复制到 $out/lib/<pname> 后追加的 shell
+  unpackPhase ? null,        # 归档没有顶层目录时需自定义解包
+  extraNativeBuildInputs ? [ ],  # 额外构建工具（如 unshield）
+  exeSearchDir ? "Program Files",  # firstrun-install：drive_c 下找 exe 的目录
   desktopName ? pname,
   description ? "",
   categories ? "Network;",
   winePkg ? pkgs.wineWow64Packages.wayland,
-  # CJK font for Wine. NB: must be a font Wine's text engine can actually
-  # rasterise — wqy-zenhei/wqy-microhei (TrueType collections) hit Wine's
-  # "unsupported font format" path and render every CJK glyph as a box;
-  # Noto Sans CJK parses cleanly and renders. Register it under its REAL
-  # family name ("Noto Sans CJK SC"), otherwise font substitution can't
-  # resolve it and Wine falls back to the bitmap "System" font (boxes).
+  # 字体必须能被 Wine 文本引擎光栅化：wqy 系 .ttc 会走 unsupported font
+  # format 路径，中文全变方块；且要按真实家族名注册，否则替换解析不到。
   cjkFont ? pkgs.noto-fonts-cjk-sans,
-  # Latin UI font (Arial / Times / Courier metrically-compatible subset).
-  # Wine ships only crude bitmap-ish "fake" Arial/Times; Liberation gives
-  # proper TTF outlines so Latin text renders crisp instead of aliased.
+  # Wine 自带 Arial/Times 是劣质点阵伪字体，Liberation 才有正常 TTF 轮廓。
   latinFont ? pkgs.liberation_ttf,
-  forceX11 ? false,          # force the X11 driver (XWayland): fixes window
-                             # interaction for apps whose windows misbehave
-                             # under the native Wayland driver (e.g. Red Spider
-                             # broadcast window cannot be clicked/dragged)
-  dontStrip ? false,         # skip stdenv's stripPhase. PE binaries must not
-                             # be processed by GNU strip: for PyInstaller
-                             # onefile apps (e.g. LuaTools) strip removes the
-                             # PKG archive appended after the bootloader,
-                             # leaving a broken bootloader-only exe.
-  wineArch ? null,           # WINEPREFIX architecture: "win32" | "win64" |
-                             # null = keep the prefix's existing arch. 64-bit
-                             # apps (e.g. LuaTools, a PE32+ x86-64 exe) MUST
-                             # use a win64 prefix, which needs winePkg (WoW64)
-                             # and WINEARCH=win64 at prefix creation time.
-  windowsVersion ? "win10",  # wine 模拟的 Windows 版本（默认 win10，替代默认
-                             # WinXP 的简陋视觉/行为风格）。可在 winecfg 改。
+  forceX11 ? false,          # 强制 X11(XWayland)：修复原生 Wayland 下窗口
+                             # 无法点击/拖动（如红蜘蛛广播窗口）
+  dontStrip ? false,         # PE 不能被 GNU strip：PyInstaller onefile 会连同
+                             # 引导器后附加的 PKG 归档一起剥掉，exe 直接坏
+  wineArch ? null,           # "win32" | "win64" | null=沿用现有架构；64 位 app
+                             # 必须 win64，需 winePkg 为 WoW64
+  windowsVersion ? "win10",  # 模拟的 Windows 版本（默认 WinXP 观感太差）
+  # 抠图标的来源 exe（相对 $out/lib/<pname>）；installCmd 自定义流程没有单个
+  # installer，必须显式指定；null 表示不做图标。
+  iconExe ? (if mode == "extract" then mainExe else installer),
 }:
 
 assert mode == "extract" -> mainExe != null;
@@ -80,10 +46,7 @@ assert mode == "firstrun-install" -> (installer != null || installCmd != null);
 let
   fontFile = "${cjkFont}/share/fonts/opentype/noto-cjk/NotoSansCJK-VF.otf.ttc";
 
-  # CJK + Latin font injection: runs on every launch until the font files are
-  # in place, so it also repairs prefixes created by the OLD recipe (which only
-  # shipped wqy-zenhei and stopped after a marker file). Checking the actual
-  # font files (not a marker) lets those old prefixes upgrade to Noto too.
+  # 每次启动都检查字体文件是否存在再注入，同时也修复旧配方建的 prefix。
   fontInitBlock = ''
     if [ ! -f "$WINEPREFIX/drive_c/windows/Fonts/NotoSansCJK.ttc" ] || \
        [ ! -f "$WINEPREFIX/drive_c/windows/Fonts/LiberationSans-Regular.ttf" ]; then
@@ -91,12 +54,9 @@ let
       FONTS_DIR="$WINEPREFIX/drive_c/windows/Fonts"
       mkdir -p "$FONTS_DIR"
       cp "${fontFile}" "$FONTS_DIR/NotoSansCJK.ttc"
-      # Mono CJK face for the console (cmd.exe): the GUI must use a
-      # proportional font, but console apps need a monospace face or columns
-      # misalign and look terrible ("辣眼睛"). Noto Sans Mono CJK SC covers
-      # both ASCII and CJK at fixed width.
+      # 控制台必须用等宽 CJK 字体，否则 cmd.exe 列对不齐。
       cp "${cjkFont}/share/fonts/opentype/noto-cjk/NotoSansMonoCJK-VF.otf.ttc" "$FONTS_DIR/NotoSansMonoCJK.ttc"
-      # Liberation 拉丁字体（Arial/Times/Courier 兼容，替代 Wine 内置劣质 fake 字体）
+      # Liberation 拉丁字体（Arial/Times/Courier 兼容）
       cp "${latinFont}/share/fonts/truetype/LiberationSans-Regular.ttf" "$FONTS_DIR/"
       cp "${latinFont}/share/fonts/truetype/LiberationSerif-Regular.ttf" "$FONTS_DIR/"
       cp "${latinFont}/share/fonts/truetype/LiberationMono-Regular.ttf" "$FONTS_DIR/"
@@ -107,22 +67,18 @@ let
         wine reg add "$FONTVIEW\\Fonts" /v "Liberation Sans (TrueType)" /d "C:\\windows\\Fonts\\LiberationSans-Regular.ttf" /f >/dev/null 2>&1 || true
         wine reg add "$FONTVIEW\\Fonts" /v "Liberation Serif (TrueType)" /d "C:\\windows\\Fonts\\LiberationSerif-Regular.ttf" /f >/dev/null 2>&1 || true
         wine reg add "$FONTVIEW\\Fonts" /v "Liberation Mono (TrueType)" /d "C:\\windows\\Fonts\\LiberationMono-Regular.ttf" /f >/dev/null 2>&1 || true
-        # Keep the bitmap "System" font for Latin (preserves metrics/layout),
-        # but let Chinese glyphs fall back to Noto.
+        # 拉丁字符仍走点阵 System（保持度量），中文回退到 Noto。
         wine reg add "$FONTVIEW\\FontLink\\SystemLink" /v "System" /d "NotoSansCJK.ttc,Noto Sans CJK SC\\0" /f >/dev/null 2>&1 || true
-        # Map every common CJK + bitmap/default font name to Noto so GBK-era
-        # apps (FeiQ, Red Spider, LuaTools) render Chinese even when they
-        # request 宋体/黑体/雅黑/System/MS Sans Serif etc.
+        # GBK 时代应用会请求宋体/黑体/雅黑等，全部映射到 Noto。
         for SUB in System "MS Sans Serif" "MS Serif" "Small Fonts" Modern Roman Script Tahoma "Tahoma Bold" Arial "Arial Black" "Segoe UI" "Segoe UI Bold" "Times New Roman" "Microsoft Sans Serif" Calibri Verdana Georgia SimSun NSimSun SimSun-ExtB SimSun-18030 "MS Song" "宋体" "新宋体" "宋体-18030" SimHei "黑体" "Microsoft YaHei" "微软雅黑" "Microsoft YaHei UI" KaiTi "楷体" "楷体_GB2312" FangSong "仿宋" "仿宋_GB2312" PMingLiU MingLiU DFKai-SB "MingLiU_HKSCS" "SimSun-PUA" DengXian "等线" "MS Shell Dlg" "MS Shell Dlg 2"; do
           wine reg add "$FONTVIEW\\FontSubstitutes" /v "$SUB" /d "Noto Sans CJK SC" /f >/dev/null 2>&1 || true
         done
-        # Console fonts must stay monospaced -> route them to the Mono face.
+        # 等宽字体单独路由到 Mono 面。
         for SUB in "Courier New" "Courier New Bold" Courier "Terminal" Fixedsys Consolas "Consolas Bold" "Lucida Console" "Lucida Sans Typewriter"; do
           wine reg add "$FONTVIEW\\FontSubstitutes" /v "$SUB" /d "Noto Sans Mono CJK SC" /f >/dev/null 2>&1 || true
         done
       done
-      # Make cmd.exe use the mono CJK face (fixed-pitch) instead of the
-      # default Lucida Console (no CJK glyphs).
+      # cmd.exe 默认 Lucida Console 无中文字形。
       wine reg add "HKCU\\Console" /v FaceName /d "Noto Sans Mono CJK SC" /f >/dev/null 2>&1 || true
       wine reg add "HKCU\\Console" /v FontFamily /d "0" /t REG_DWORD /f >/dev/null 2>&1 || true
       wine reg add "HKCU\\Console" /v FontWeight /d "400" /t REG_DWORD /f >/dev/null 2>&1 || true
@@ -158,7 +114,7 @@ in
 stdenv.mkDerivation {
   inherit pname version src dontStrip;
 
-  nativeBuildInputs = [ pkgs.unzip ] ++ extraNativeBuildInputs;
+  nativeBuildInputs = [ pkgs.unzip pkgs.icoutils ] ++ extraNativeBuildInputs;
   unpackPhase = if unpackPhase != null then unpackPhase else null;
 
   buildPhase = "true";
@@ -167,21 +123,16 @@ stdenv.mkDerivation {
     runHook preInstall
     mkdir -p $out/lib/${pname} $out/bin $out/share/applications
 
-    # Copy unpacked source (zip archives are unpacked by default unpackPhase;
-    # single exe files land in $PWD as-is). NB: `basename $src` is the full
-    # "<hash>-<name>" store path basename, never a file in $PWD, so the else
-    # branch below is the one that actually runs.
+    # basename $src 是 store 路径基名，永远不是 $PWD 里的文件，实际走 else 分支。
     if [ -f "$PWD/$(basename $src)" ] && ! [ -d "$PWD/$(basename $src)" ]; then
       cp "$PWD/$(basename $src)" $out/lib/${pname}/
     else
       cp -rT "$PWD" $out/lib/${pname}/ 2>/dev/null || true
     fi
-    # Drop the stdenv-generated environment dump if it leaked in via the
-    # wholesale copy above; it is never part of the app.
+    # 整目录复制可能把 stdenv 生成的 env-vars 带进来。
     rm -f $out/lib/${pname}/env-vars
     ${preInstall}
 
-    # Launcher wrapper.
     cat > $out/bin/${pname} <<'WRAPPER'
     #!/usr/bin/env bash
     set -e
@@ -189,16 +140,13 @@ stdenv.mkDerivation {
     export WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree,mshtml=d"
     export WINEFSYNC=1
     export WINEDEBUG=-all
-    # Use the packaged WoW64-capable wine (winePkg) instead of whatever `wine`
-    # happens to be on PATH: home-manager installs a wine whose prefixes
-    # default to win32 and that cannot launch 64-bit apps (e.g. LuaTools).
+    # 用打包的 WoW64 wine：PATH 上的 wine 建出的 prefix 是 win32，跑不了 64 位 app。
     export PATH="${winePkg}/bin:$PATH"
     ${lib.optionalString (wineArch != null) "export WINEARCH=${wineArch}"}
     mkdir -p "$WINEPREFIX"
-    # 模拟 Windows 版本（默认 win10，替代默认 WinXP 的简陋风格）
     wine reg add "HKCU\\Software\\Wine" /v Version /d "${windowsVersion}" /f >/dev/null 2>&1 || true
     ${lib.optionalString forceX11 ''
-      # Force the X11 (XWayland) display driver for this prefix.
+      # 强制 X11(XWayland) 显示驱动。
       wine reg add "HKCU\\Software\\Wine\\Drivers" /v Graphics /d "x11" /f >/dev/null 2>&1 || true
       wineserver -w 2>/dev/null || true
     ''}
@@ -209,7 +157,21 @@ stdenv.mkDerivation {
     WRAPPER
     chmod +x $out/bin/${pname}
 
-    # Desktop entry.
+    # 图标：从 exe 的 RT_GROUP_ICON 资源抠最大一张转 PNG；抠不出来就不写 Icon=。
+    ICON_LINE=""
+    # iconExe 为 null 时该路径退化成目录，-f 判假，自然跳过图标。
+    iconExePath="$out/lib/${pname}/${lib.optionalString (iconExe != null) iconExe}"
+    mkdir -p icon-out
+    if [ -f "$iconExePath" ] \
+       && wrestool -x -t 14 -o app.ico "$iconExePath" 2>/dev/null \
+       && icotool -x -o icon-out app.ico 2>/dev/null; then
+      best=$(ls -S icon-out/*.png 2>/dev/null | head -1)
+      if [ -n "$best" ]; then
+        install -Dm644 "$best" "$out/share/icons/hicolor/256x256/apps/${pname}.png"
+        ICON_LINE="Icon=${pname}"
+      fi
+    fi
+
     cat > $out/share/applications/${pname}.desktop <<EOF
     [Desktop Entry]
     Type=Application
@@ -217,6 +179,7 @@ stdenv.mkDerivation {
     Comment=${description}
     Exec=$out/bin/${pname}
     Categories=${categories};
+    $ICON_LINE
     Terminal=false
     EOF
 

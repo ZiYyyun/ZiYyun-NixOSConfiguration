@@ -1,22 +1,4 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-23
- * Description: Yakuake 下拉终端皮肤集（老式 SVG 皮肤，与 yakuake 26.04 内置格式一致）。
- *
- * 皮肤目录名即皮肤 ID（yakuake 按目录名枚举 skins 目录）。
- * 来源：
- *   - dracula/yakuake        （Dracula 官方）  商店同名 3895 下载
- *   - catppuccin/yakuake     （Catppuccin 官方，4 个变体）
- *   - Yakuake-Breath2-Dark-Minimal             商店 9513 下载
- *   - WhiteSur-Yakuake-theme                   商店 4468 下载
- *   - shvchk/breezly-yakuake                   商店 Breezly 5314 下载
- *   - TheBigWazz/Slate                         商店 Slate 3623 下载
- *   - vendor/（商店 top：ROUNDED DARK / Sierra Breeze Mini / Monochrome /
- *     Breeze V2 / Prof Dark / Breeze Black —— 从 KDE 商店下载 vendor 进 git）
- *
- * github.com 直连不通，走 ghfast.top 代理（与本仓库其他 input 一致）。
- */
+# yakuake-skins.nix：Yakuake 下拉终端皮肤集，皮肤目录名即皮肤 ID；github 直连不通，统一走 ghfast.top 代理。
 { lib, stdenv, fetchurl }:
 
 let
@@ -74,7 +56,7 @@ stdenv.mkDerivation {
 
     unpackOne ${skins.Dracula} "$skinDir/Dracula"
 
-    # Catppuccin：4 个变体
+    # Catppuccin：4 个变体各占一个皮肤 ID
     mkdir -p /tmp/catppuccin
     tar xzf ${skins.Catppuccin} -C /tmp/catppuccin --strip-components=1
     for v in frappe latte macchiato mocha; do
@@ -91,7 +73,7 @@ stdenv.mkDerivation {
     tar xzf ${skins.Slate} -C /tmp/slate --strip-components=1
     unpackOne /tmp/slate/Slate.tar.gz "$skinDir/Slate"
 
-    # vendor 皮肤（商店 top）
+    # vendor 皮肤（从 KDE 商店下载后放入 git）
     if [ -d ${./vendor} ]; then
       for f in ${./vendor}/*.tar.gz; do
         [ -e "$f" ] || continue

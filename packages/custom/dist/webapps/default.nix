@@ -1,25 +1,6 @@
-/**
- * File: default.nix (packages/custom/dist/webapps)
- * Author: ziyun
- * Date: 2026-09-05
- * Description: 复用浏览器原生 PWA 能力（Chromium --app=URL 独立窗口）把网页
- *   应用打包成桌面应用（豆包 / 千问 / DeepSeek / 抖音 / 快手 / 哔哩哔哩）。
- *
- *   理念：不搞 Electron 二次封装（体积大、体验重），直接用宿主 Chromium
- *   （microsoft-edge）的 --app 模式开独立无地址栏窗口。
- *
- *   登录态共享：WebApp 不再指定独立 --user-data-dir，而是与主 Edge 浏览器共用
- *   默认 profile（~/.config/microsoft-edge）。这样 PWA 与 Edge 的 cookies/登录态
- *   完全互通 —— 在 Edge 里登录一次，抖音/快手/B站/豆包等 PWA 直接带着登录态打开。
- *
- *   窗口类（--class）不能用：PWA 与 Edge 共用同一个 profile，Chromium 只有
- *   一个浏览器主进程，--class 是进程级参数——后启动的 PWA 会复用已在跑的
- *   进程并忽略自己的 --class，于是「谁先启动，所有窗口就都归谁」。实测过
- *   加上 --class=douyin 后，正常登录的 Edge 窗口会被系统当成抖音。所以
- *   这里刻意不传 --class/StartupWMClass，所有 Edge 窗口统一归到 Edge 图标。
- *
- * 更新：加新站点只需在 sites 里加一组记录即可（可自定义品牌 SVG 图标）。
- */
+# webapps.nix：用 Chromium --app=URL 把网页打包成桌面应用（豆包/千问/DeepSeek/抖音/快手/B站）。
+# 共用主 Edge 的默认 profile 以共享登录态；刻意不传 --class（进程级参数，会让所有 Edge 窗口归到最先启动的 PWA）。
+
 {
   lib,
   stdenv,
@@ -28,8 +9,7 @@
 }:
 
 let
-  # 生成单个 WebApp 的 derivation：SVG 图标 + desktop entry + 启动 wrapper。
-  # svg 可选：不传则用「渐变方块 + 白色首字」的默认图标；传了则用品牌定制图。
+  # 生成单个 WebApp：SVG 图标 + desktop entry + 启动 wrapper。
   buildWebApp =
     { name
     , displayName
@@ -73,10 +53,8 @@ let
 
         install -m644 "${svgIcon}" $out/share/icons/hicolor/scalable/apps/${name}.svg
 
-        # 不指定 --user-data-dir → 与主 Edge 共用默认 profile，登录态互通。
-        # 不传 --class：共用 profile 时 Chromium 只有一个主进程，--class 是
-        # 进程级参数，会让所有 Edge 窗口被归到最先启动的 PWA 名下（实测会把
-        # 正常 Edge 窗口认成抖音）。
+        # 不指定 --user-data-dir → 与主 Edge 共用 profile，登录态互通；不传 --class，
+        # 否则共用进程时所有 Edge 窗口会被归到最先启动的 PWA（实测把 Edge 认成抖音）。
         cat > $out/bin/${name} <<EOF
         #!/usr/bin/env bash
         exec "${microsoft-edge}/bin/microsoft-edge" --no-sandbox \
@@ -107,8 +85,7 @@ let
       };
     };
 
-  # 站点清单：name 是包名/命令名，displayName 是菜单位，glyph/color 是默认图标，
-  # svg 是品牌定制图标（不填则用默认 glyph 图标）。
+  # 站点清单：name 是包名/命令名；svg 不填则用 color/glyph 生成的默认图标。
   sites = [
     {
       name = "doubao";
@@ -137,7 +114,7 @@ let
       url = "https://www.douyin.com";
       color = "#000000";
       glyph = "抖";
-      # 抖音品牌符号：黑底 + 白色音符 + 红(右下)/青(左上)双色叠影。
+      # 抖音品牌符号：黑底 + 白色音符 + 红/青双色叠影。
       svg = ''
         <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
           <defs>
@@ -165,7 +142,7 @@ let
       url = "https://www.kuaishou.com";
       color = "#FF4906";
       glyph = "快";
-      # 快手品牌符号：橙红渐变方块 + 白色摄像机（右上角取景器）。
+      # 快手品牌符号：橙红渐变方块 + 白色摄像机。
       svg = ''
         <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
           <defs>
@@ -188,7 +165,7 @@ let
       url = "https://www.bilibili.com";
       color = "#FB7299";
       glyph = "B";
-      # B站品牌符号：粉红渐变方块 + 白色小电视（带天线，屏幕内播放键）。
+      # B站品牌符号：粉红渐变方块 + 白色小电视。
       svg = ''
         <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
           <defs>

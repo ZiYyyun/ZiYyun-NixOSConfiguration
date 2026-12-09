@@ -1,22 +1,5 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-24
- * Description: QoderWake CN（qoderwake-cn）—— Qoder 的本地语音唤醒/智能体守护进程。
- *
- * 官方 CN 分发（install.sh / manifest.json 抓取）：
- *   qoderwake: https://ide.qoder.com.cn/qoderwake-cn/releases/<v>/qoderwake-cn_<v>_linux_amd64.tar.gz
- *   （tarball 内置 qodercli/qodercli-cn-wake 与 resources/）
- *
- * 二进制（Bun 编译的单文件 ELF）只动态链接 glibc，用 autoPatchelfHook 改
- * 解释器即可在 NixOS 运行；resources/ 必须与 qoderwake-cn 同级（程序按相对
- * 路径加载），因此本体放 $out/lib/qoderwake/。运行时数据写入
- * ~/.qoderwake-cn（官方 QODERWAKE_HOME），wrapper 负责把 qodercli 放到该
- * 目录下官方布局的位置。守护进程由 `qoderwake-cn start` 自注册 systemd 用户
- * 服务，无需 NixOS 模块。
- *
- * 更新：改 version + src.hash（nix build 报错会给出真实值）。
- */
+# qoder-wake.nix：QoderWake CN（Bun 单文件二进制）打包；resources/ 必须与主程序同级，故放 $out/lib。
+
 { lib, stdenv, fetchurl, autoPatchelfHook, python3 }:
 
 stdenv.mkDerivation rec {
@@ -30,8 +13,7 @@ stdenv.mkDerivation rec {
 
   dontBuild = true;
   dontConfigure = true;
-  # Bun 编译的单文件二进制：stdenv 的 stripPhase 会破坏内嵌应用数据
-  # （表现为退化成纯 bun CLI，"Script not found"），必须跳过。
+  # Bun 单文件二进制：stripPhase 会破坏内嵌应用数据（退化成纯 bun CLI），必须跳过。
   dontStrip = true;
   nativeBuildInputs = [ autoPatchelfHook ];
   buildInputs = [ stdenv.cc.cc.lib ];
@@ -55,7 +37,6 @@ stdenv.mkDerivation rec {
     cat > "$out/bin/qoderwake-cn" <<'EOF'
 #!/usr/bin/env bash
 set -e
-# QoderWake 运行时会话目录（官方默认 ~/.qoderwake-cn，可用 QODERWAKE_HOME 覆盖）
 QODER_HOME="''${QODERWAKE_HOME:-$HOME/.qoderwake-cn}"
 # 守护进程按官方布局在 QODERWAKE_HOME/qodercli 下找 qodercli，首次运行补齐。
 mkdir -p "$QODER_HOME/qodercli"
@@ -87,12 +68,17 @@ exec "${libDir}/qoderwake-cn" portal
 EOF
     chmod +x "$out/bin/qoderwake-portal"
 
-    # 兼容旧命令名（此前包提供 qoderwake / qodercli-wake，避免 switch 后
-    # 用户习惯的命令失效）。
+    # 兼容旧命令名，避免 switch 后用户习惯的命令失效。
     ln -s qoderwake-cn "$out/bin/qoderwake"
     ln -s qodercli-cn-wake "$out/bin/qodercli-wake"
 
-    # 桌面入口（KDE 应用菜单，与其他 customPackages 应用一致）。
+    # 桌面入口。tarball 没有应用图标，借用内置扩展的 128px Qoder 图标，
+    # 否则 Icon=qoderwake 找不到文件，菜单/dock 里是空白通用图标。
+    iconPng="$out/lib/qoderwake/resources/browser-connector/chrome-extension/icons/icon-128.png"
+    if [ -f "$iconPng" ]; then
+      install -Dm644 "$iconPng" "$out/share/icons/hicolor/128x128/apps/qoderwake.png"
+    fi
+
     mkdir -p "$out/share/applications"
     cat > "$out/share/applications/qoderwake.desktop" <<EOF
 [Desktop Entry]

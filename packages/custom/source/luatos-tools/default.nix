@@ -1,17 +1,5 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-24
- * Description: 合宙 (OpenLuat) 烧录与脚本工具。
- *
- * - luatool        : kicer/luatool — Python 脚本，向 LuatOS 固件加载 init.lua/main.lua
- *                    （注意：仅 ESP8266/NodeMCU 协议，Cat.1 如 Air780EPM 不适用）
- * - luatos-utils   : cjacker/luatos-utils — Linux 下生成/烧录 script.img
- *                    （Air101/Air103/ESP32S3/ESP32C3），含 mkscriptbin 工具
- * - luatos-cli     : openLuat/luatos-cli — 纯 Rust 命令行工具，支持多芯片刷机
- *                    （Air780EPM/EC718、Air8101/BK7258、Air101/103 等），
- *                    Cat.1 模组（如 Air780EPM）必须用它而非 luatool
- */
+# luatos-tools.nix：合宙烧录工具集（luatool / luatos-utils / luatos-cli），前两者只支持 ESP 系列协议。
+# Cat.1 模组（如 Air780EPM）必须用 luatos-cli。
 { lib, pkgs, fetchFromGitHub, python3 }:
 
 let
@@ -56,8 +44,7 @@ let
       cp mkscriptbin $out/bin/
     '';
   };
-  # 合宙官方纯 Rust CLI：Air780EPM(EC718)/Air8101/Air101 等多芯片刷机、日志、
-  # 项目/固件构建。Cat.1 模组（Air780EPM 等）必须用它刷机。
+  # 官方 Rust CLI：多芯片刷机/日志/构建，Cat.1 模组必须用它。
   luatosCli = pkgs.rustPlatform.buildRustPackage {
     pname = "luatos-cli";
     version = "unstable-2026-08-24";
@@ -71,11 +58,11 @@ let
     buildInputs = [ pkgs.udev ];
     cargoHash = "sha256-APiPBzzC0zBGJnpWN0Q+jiXCxOyTd19hwC+RApBJ84M=";
     # 仓库自带 .cargo/config.toml 把 crates-io 换成 ustc 镜像，会覆盖 nixpkgs 的
-    # vendored-sources，导致 --offline 构建找不到 crate（报 "no matching package"）。
+    # vendored-sources，--offline 构建报 no matching package，故删掉。
     postPatch = ''
       rm -f .cargo/config.toml
     '';
-    # 部分测试需要串口/网络设备，构建环境跑不了，跳过。
+    # 测试需串口/网络设备，构建环境跑不了。
     doCheck = false;
     meta = with lib; {
       description = "LuatOS CLI - multi-chip flashing/log/project tool (Air780EPM etc.)";

@@ -1,16 +1,5 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-11-16
- * Description: MiSans —— 小米官方系统字体（圆润无衬线，中英文）。
- *
- *   官网：https://hyperos.mi.com/font/
- *   官方 zip：https://hyperos.mi.com/font-download/MiSans.zip（无版本号路径，
- *   内容变化即重新打包，更新时改 hash 即可；zip 内 ttf/ 共 10 个字重）。
- *
- * 只装 ttf 字重（woff/woff2/otf 桌面端用不上），macOS 资源分叉（._*）被
- * glob 天然跳过。
- */
+# misans.nix：小米 MiSans 字体，只装 ttf 字重（woff/otf 桌面端用不上）。
+# 官方 zip 路径无版本号，内容变了只需改 hash。
 { lib, stdenvNoCC, fetchurl, unzip }:
 
 stdenvNoCC.mkDerivation (finalAttrs: {

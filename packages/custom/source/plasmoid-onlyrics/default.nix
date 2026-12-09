@@ -1,21 +1,5 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-23
- * Description: Onlyrics — a panel plasmoid that shows the current song's
- * lyrics line by line. Vendored from
- * https://github.com/Illuminate-dev/plasmoid-onlyrics (GPL-2.0+).
- *
- * Patched for this setup:
- *  - lrclib.patch: upstream defaults to apiURL=none, so the widget always
- *    showed "No lyrics available!". Now it queries LRCLIB (https://lrclib.net)
- *    by default (exact match, then search fallback, LRC parsing) and keeps
- *    the legacy {time,words} API as an optional override.
- *  - mainxml.patch: fix malformed "<default>100<default>" tag.
- *
- * Works with any MPRIS2-capable player (netease-cloud-music-gtk,
- * YesPlayMusic, Spotify, ...).
- */
+# plasmoid-onlyrics.nix：Plasma 面板歌词 plasmoid（vendor 自上游，GPL-2.0+）。
+# 两个补丁：lrclib.patch 默认改查 LRCLIB（上游默认 apiURL=none，永远显示无歌词）；mainxml.patch 修畸形 default 标签。
 {
   lib,
   stdenv,
@@ -26,8 +10,7 @@ stdenv.mkDerivation {
   pname = "plasmoid-onlyrics";
   version = "2024-01-08";
 
-  # github.com 直连不通，走 ghfast.top 代理（与本仓库其他 input 一致）。
-  # 与 codeload 原始 tarball 内容一致（同一 rev 的 GitHub archive）。
+  # 走 ghfast.top 代理（github 直连不通），内容同 codeload 原始 tarball。
   src = fetchurl {
     url = "https://ghfast.top/https://github.com/Illuminate-dev/plasmoid-onlyrics/archive/e98548bfa516cf7fab44eb8d0fa20dd7b50b32ce.tar.gz";
     sha256 = "0jcpcxy66ycnlnxh2008k0d8knkmxb9l8c10qwmr968favvdpj5z";

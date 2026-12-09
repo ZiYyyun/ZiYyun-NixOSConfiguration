@@ -1,16 +1,5 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-31
- * Description: Flex Movie（跨平台媒体播放客户端，Tauri，deb 打包）
- *   官网下载：https://flex.movie/zh/downloads
- *   官方 CDN 直链：https://flex-download.pages.dev/updates/flex-movie_<ver>_amd64.deb
- *
- *   Depends（deb 元数据）：libayatana-appindicator3-1、libappindicator3-1、
- *   libwebkit2gtk-4.1-0、libgtk-3-0（全为 Tauri 标准依赖）。
- *
- * 更新：改 version + src.hash（nix build 报错会给出真实 hash）。
- */
+# flex-movie.nix：Flex Movie（Tauri 媒体播放器，deb 打包），改 version + hash 更新。
+
 {
   lib,
   stdenv,
@@ -43,8 +32,7 @@
   libayatana-appindicator,
   # WebKitGTK 的 TLS 后端（缺了白屏报 "TLS support is not available"）。
   glib-networking,
-  # WebKitGTK 媒体播放依赖 GStreamer 插件（appsink/autoaudiosink 在 base，
-  # 常见解码在 good，更多编解码在 libav）。
+  # WebKitGTK 播放依赖 GStreamer 插件：base 有 sink、good/libav 有编解码。
   gst_all_1,
 }:
 
@@ -56,18 +44,15 @@ stdenv.mkDerivation rec {
   runtimeLibraryPath = lib.makeLibraryPath [
     libayatana-appindicator
     webkitgtk_4_1
-    # GStreamer 核心库：WebKit 加载 .so 插件时要解析其 DT_NEEDED 依赖
-    #（libgstreamer-1.0 / libgstbase），缺了插件 dlopen 失败、元素变 NULL。
+    # 插件 dlopen 时要解析核心库的 DT_NEEDED，缺了元素变 NULL。
     gst_all_1.gstreamer
   ];
 
-  # WebKitGTK 的 TLS 后端（glib-networking 提供 libgiognutls.so，经 GIO_EXTRA_MODULES 加载）。
+  # glib-networking 提供 libgiognutls.so，缺了 WebKit 白屏（TLS 不可用）。
   gioModulesDir = "${glib-networking}/lib/gio/modules";
 
-  # GStreamer 插件搜索路径。注意：GST_PLUGIN_SYSTEM_PATH 会覆盖默认搜索路径，
-  # 必须把 gstreamer 核心插件目录（fakesink/tee/queue 等 coreelements）也加进来，
-  # 否则 WebKit 建媒体管线时找不到这些核心元素。gstreamer 默认 output 是 bin，
-  # 而核心插件在 out output，要显式取 .out。
+  # GST_PLUGIN_SYSTEM_PATH 会覆盖默认搜索路径，必须把核心插件目录也加进来；
+  # gstreamer 默认 output 是 bin，核心插件在 out，所以要显式取 .out。
   gstPluginsPath = lib.makeSearchPath "lib/gstreamer-1.0" [
     gst_all_1.gstreamer.out
     gst_all_1.gst-plugins-base
@@ -77,9 +62,8 @@ stdenv.mkDerivation rec {
 
   src = fetchurl {
     url = "https://download.flex.movie/updates/flex-movie_${version}_amd64.deb";
-    # 更新：版本号以 Tauri 更新清单 https://flex-download.pages.dev/updates/latest.json
-    # 的 linux-x86_64.url 为准（旧版本文件会下架，URL 返回站点 HTML）。hash 用
-    # `nix store prefetch-file <url>` 预取获取。
+    # 版本以 latest.json 的 linux-x86_64.url 为准（旧版下架后返回站点 HTML）；
+    # hash 用 nix store prefetch-file <url> 取。
     hash = "sha256-VG9TprF5zA+0mCo2+IMXrIIru4Q+4od6b4bNN2bhHnM=";
   };
 
@@ -142,11 +126,9 @@ stdenv.mkDerivation rec {
 
     chmod -R u+w $out
 
-    # 修补真二进制的 ELF 依赖（webkitgtk/gtk 等运行时库会用到）。
     autoPatchelf "$out"
 
-    # 生成 wrapper：注入 dlopen 所需 LD_LIBRARY_PATH，并设 GIO_EXTRA_MODULES
-    # 让 WebKitGTK 找到 TLS 后端（否则白屏/TLS 不可用）。
+    # 注入 dlopen 所需 LD_LIBRARY_PATH 与 GIO_EXTRA_MODULES，否则白屏/TLS 不可用。
     makeWrapper "$out/bin/.flex-movie-real" $out/bin/flex-movie \
       --prefix LD_LIBRARY_PATH : "$runtimeLibraryPath" \
       --set GIO_EXTRA_MODULES "$gioModulesDir" \

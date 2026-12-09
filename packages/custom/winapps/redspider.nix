@@ -1,22 +1,5 @@
-/**
- * File: redspider.nix
- * Author: ziyun
- * Date: 2026-08-20
- * Description: 红蜘蛛多媒体网络教室 学生端, packaged with Wine.
- *
- * Uses the teacher-provided installer (vendor/redspider-teacher/) — the
- * 加密狗 (dongle) edition, which the school requires. The official site's
- * build has no dongle components.
- *
- * The installer is a separated InstallShield package whose silent install
- * fails inside Wine. We bypass it entirely: unshield extracts the cabs at
- * build time, program files are assembled into $out/lib, and the wrapper
- * runs REDAgent.exe (student agent) straight from the Nix store — green-run,
- * fully reproducible.
- *
- * Usage:
- *   nix run .#redspider-student
- */
+# redspider.nix：红蜘蛛学生端（教师版加密狗安装包）用 Wine 打包。
+# 该 InstallShield 包静默安装在内 Wine 下失败，改为构建时用 unshield 解 cab，直接从 store 绿色运行 REDAgent.exe。
 { pkgs, callPackage }:
 let
   mkWineApp = callPackage ./wine-app.nix { };
@@ -25,7 +8,6 @@ mkWineApp {
   pname = "redspider-student";
   version = "teacher-2021";
   src = ./vendor/redspider-teacher;
-  # Extract the InstallShield cabs with unshield and assemble the app dir.
   extraNativeBuildInputs = [ pkgs.unshield ];
   preInstall = ''
     mkdir -p /build/unshield-out
@@ -41,8 +23,7 @@ mkWineApp {
   '';
   mode = "extract";
   mainExe = "app/REDAgent.exe";
-  # 广播窗口在原生 Wayland 驱动下无法点击/拖动（Windows 下正常），
-  # 强制 X11 (XWayland) 驱动修复窗口交互。
+  # 广播窗口在原生 Wayland 驱动下无法点击/拖动，强制 X11(XWayland) 修复。
   forceX11 = true;
   desktopName = "红蜘蛛学生端";
   description = "红蜘蛛多媒体网络教室 学生端（教师版，加密狗授权）";

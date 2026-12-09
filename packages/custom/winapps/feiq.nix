@@ -1,14 +1,4 @@
-/**
- * File: feiq.nix
- * Author: ziyun
- * Date: 2026-08-20
- * Description: FeiQ (飞秋) LAN messenger packaged with Wine.
- *
- * The official download (feiq18.com) ships FeiQ.exe as a green (portable)
- * program, so no installation is needed — extract mode.
- * FeiQ uses LAN UDP broadcast for discovery, which works directly from Wine
- * on the host (no container network issues).
- */
+# feiq.nix：飞秋（绿色单文件 FeiQ.exe）用 Wine 打包，走 extract 模式无需安装。
 { pkgs, callPackage }:
 let
   mkWineApp = callPackage ./wine-app.nix { };

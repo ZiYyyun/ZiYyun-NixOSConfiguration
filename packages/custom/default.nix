@@ -1,7 +1,4 @@
-/**
- * File: default.nix
- * Description: Registry for independently packaged user applications.
- */
+# custom/default.nix：独立打包的用户应用注册表。
 { pkgs }:
 
 (import ./winapps {
@@ -16,6 +13,7 @@
   cisco-packet-tracer = pkgs.callPackage ./dist/cisco-packet-tracer { };
 
   webapps = pkgs.callPackage ./dist/webapps { };
+  dsh = pkgs.callPackage ./source/deepseek-harness { };
   yakuake-skins = pkgs.callPackage ./source/yakuake-skins { };
   qoder-cn = pkgs.callPackage ./dist/qoder { };
   qoder-wake = pkgs.callPackage ./binary/qoder-wake { };
