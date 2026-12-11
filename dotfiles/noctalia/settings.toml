@@ -59,14 +59,14 @@ source = "builtin"
 wallpaper_scheme = "m3-content"
 
 # 壁纸库目录 = Noctalia 默认扫描目录（选择器从这里列壁纸，缺目录会空）。
-# 壁纸本体由 home-manager activation 从 dotfiles/noctalia/wallpapers/ 部署。
+# 壁纸本体由 home-manager activation 从 wallpaper/ 部署。
 [wallpaper]
 enabled = true
 fill_mode = "crop"
 directory = "~/Pictures/Wallpapers"
 
 [wallpaper.default]
-path = "/home/ziyun/Pictures/Wallpapers/noctalia-wallpaper.png"
+path = "/home/ziyun/Pictures/Wallpapers/wallpaper3_dark.jpg"
 
 [wallpaper.last]
-path = "/home/ziyun/Pictures/Wallpapers/noctalia-wallpaper.png"
+path = "/home/ziyun/Pictures/Wallpapers/wallpaper3_dark.jpg"

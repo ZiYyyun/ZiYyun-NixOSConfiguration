@@ -2,37 +2,15 @@
 let
   compilerPackages = import ../libs/compiler-packages.nix { inherit pkgs; };
   mkCompilerShell = import ../libs/compiler-shell.nix;
-  cLibraryPackages = [
-    pkgs.glibc
-    pkgs.libmodbus
-    pkgs."paho-mqtt-c"
-    pkgs.openssl
-    pkgs.zlib
-    pkgs.boost
-    pkgs.fmt
-    pkgs.spdlog
-  ];
-  cIncludePackages = [
-    (pkgs.lib.getDev pkgs.glibc)
-    pkgs.linuxHeaders
-  ] ++ map pkgs.lib.getDev cLibraryPackages;
-  cIncludePath = pkgs.lib.makeSearchPath "include" cIncludePackages;
-  cLibraryPath = pkgs.lib.makeLibraryPath cLibraryPackages;
-  cPkgConfigPath = pkgs.lib.makeSearchPath "lib/pkgconfig" cIncludePackages;
 in
 mkCompilerShell {
   inherit pkgs;
   name = "c-cpp";
   packages = compilerPackages.cFamily;
+  # 勿导出 CPATH 等头文件路径：会打乱 glibc 的 -idirafter 顺序，#include_next <stdlib.h> 报错。
   env = {
     CC = "clang";
     CXX = "clang++";
-    CPATH = cIncludePath;
-    C_INCLUDE_PATH = cIncludePath;
-    CPLUS_INCLUDE_PATH = cIncludePath;
-    LIBRARY_PATH = cLibraryPath;
-    PKG_CONFIG_PATH = cPkgConfigPath;
-    NIX_CFLAGS_COMPILE = builtins.concatStringsSep " " (map (pkg: "-isystem ${pkg}/include") cIncludePackages);
   };
   tools = [
     "clang / clang++"

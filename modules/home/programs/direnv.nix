@@ -1,9 +1,4 @@
-/**
- * File: direnv.nix
- * Author: ziyun
- * Date: 2026-08-10
- * Description: direnv integration for per-project Nix development environments.
- */
+# direnv.nix：direnv + nix-direnv，提供按项目的开发环境。
 { ... }:
 {
   programs.direnv = {

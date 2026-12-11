@@ -1,27 +1,11 @@
-/**
- * File: starship.nix
- * Author: ziyun
- * Date: 2026-09-27
- * Description: Cross-shell prompt starship, themed with Catppuccin Mocha.
- *
- * 采用官方 Catppuccin Powerline preset 的分段（powerline）样式：
- *   https://starship.rs/presets/catppuccin-powerline
- * 用彩色背景块 + 箭头衔接，视觉上比纯色文字更精致、更"现代柔和"。
- *
- * Uses the official home-manager `programs.starship` module (settings are
- * rendered to ~/.config/starship.toml via pkgs.formats.toml). Enable bash
- * integration so the prompt loads in interactive bash.
- *
- * Nerd Font icons are real PUA characters here (NOT \u escapes: starship's
- * own format parser only knows \[ \] escapes and rejects \uXXXX).
- */
+# starship.nix：Catppuccin Mocha 风格的 powerline 提示符。
+# Nerd Font 图标必须写真 PUA 字符，starship 的 format 解析器不接受 \uXXXX。
 { lib, ... }:
 {
   programs.starship = {
     enable = true;
     enableBashIntegration = true;
 
-    # Catppuccin Mocha palette + module colors (https://catppuccin.com/).
     settings = {
       palette = "catppuccin_mocha";
 
@@ -54,8 +38,7 @@
         crust = "#11111b";
       };
 
-      # Powerline 分段：红→peach→黄→绿→sapphire→lavender，箭头衔接。
-      # 用 concatStrings 拼成单行，避免 TOML 序列化时 \ 续行符被转义。
+      # 用 concatStrings 拼成单行，避免 TOML 序列化把续行符转义
       format = lib.concatStrings [
         "[](red)"
         "$os"
@@ -84,8 +67,6 @@
       os = {
         disabled = false;
         style = "bg:red fg:crust";
-        # NixOS = U+F313, Linux = U+F17C (Nerd Font). fromJSON decodes \uXXXX
-        # into a real PUA character (starship's format parser rejects \u).
         symbols = {
           NixOS = builtins.fromJSON ''"\uF313"'';
           Linux = builtins.fromJSON ''"\uF17C"'';
@@ -174,8 +155,7 @@
     };
   };
 
-  # 用户没有 ~/.bashrc（bash 用系统默认），启用 home-manager 管理的
-  # programs.bash 并在交互 shell 里加载 starship。
+  # 系统无 ~/.bashrc，用 hm 管理 bash 并加载 starship
   programs.bash = {
     enable = true;
     initExtra = "eval \"$(starship init bash)\"";

@@ -1,9 +1,3 @@
-/**
- * File: hardware-configuration.nix
- * Author: ziyun
- * Date: 2026-08-04
- * Description: Default Niri filesystem layout.
- */
 { ... }:
 {
   fileSystems."/" = {

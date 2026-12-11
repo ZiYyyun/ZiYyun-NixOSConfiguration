@@ -1,15 +1,9 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-07-31
- * Description: Host profile for Lenovo ThinkPad P14s Gen 5 Intel.
- */
+# ThinkPad P14s Gen5 Intel（UEFI）。
 { inputs, ... }:
 {
   imports = [
     inputs.nix-flatpak.nixosModules.nix-flatpak
     inputs.nixos-hardware.nixosModules.lenovo-thinkpad-p14s-intel-gen5
-
 
     ../../common/hardware-configuration.nix
     ../../common/boot/uefi.nix
@@ -23,6 +17,6 @@
     ../../../modules/system/services/waydroid.nix
   ];
 
-  # 全声明式 waydroid（镜像走 Nix store，见 waydroid.nix）。
+  # waydroid 全声明式，镜像放 Nix store。
   services.waydroid.enable = true;
 }

@@ -1,9 +1,4 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-03
- * Description: Shared service module entrypoint.
- */
+# services/default.nix：系统服务模块入口。
 { ... }:
 {
   imports = [
@@ -11,6 +6,7 @@
     ./edge.nix
     ./input-method.nix
     ./linyaps.nix
+    ./mysql.nix
     ./sddm.nix
     ./auto-update.nix
   ];

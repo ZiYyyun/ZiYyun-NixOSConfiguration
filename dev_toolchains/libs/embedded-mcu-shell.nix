@@ -1,9 +1,4 @@
-/**
- * File: embedded-mcu-shell.nix
- * Author: ziyun
- * Date: 2026-07-31
- * Description: Helper for MCU-oriented native devShells.
- */
+# embedded-mcu-shell.nix：MCU 原生工具链 devShell 的通用 helper。
 {
   pkgs,
   name,
@@ -13,47 +8,18 @@
   libraries ? [ ],
   versionCommands ? [ ],
   message ? "",
-  extraShellHook ? "",   # extra shell code appended to the standard shellHook
+  extraShellHook ? "",
 }:
 
 let
-  renderList = title: values:
-    pkgs.lib.optionalString (values != [ ]) ''
-      echo "${title}:"
-      ${builtins.concatStringsSep "\n" (map (value: "echo \"  - ${value}\"") values)}
-    '';
-  renderVersions = pkgs.lib.optionalString (versionCommands != [ ]) ''
-    echo "Versions:"
-    ${builtins.concatStringsSep "\n" (map (cmd: ''
-      if command -v ${cmd.bin} >/dev/null 2>&1; then
-        printf "  - ${cmd.name}: "
-        ${cmd.command} 2>/dev/null | ${pkgs.coreutils}/bin/head -n 1 || true
-      fi
-    '') versionCommands)}
-  '';
+  shellBanner = import ./shell-banner.nix { inherit pkgs; };
 in
 pkgs.mkShell {
-  inherit name;
-
-  packages = packages;
+  inherit name packages;
 
   shellHook = ''
-    ${builtins.concatStringsSep "\n" (
-      builtins.attrValues (
-        builtins.mapAttrs (key: value: "export ${key}=${pkgs.lib.escapeShellArg value}") env
-      )
-    )}
-
-    echo ""
-    echo "========================================="
-    echo " ${name}"
-    echo "========================================="
-    ${renderList "Tools" tools}
-    ${renderList "Libraries" libraries}
-    ${renderVersions}
-    ${pkgs.lib.optionalString (message != "") ''echo "${message}"''}
-    echo "========================================="
-    echo ""
+    ${shellBanner.renderEnv env}
+    ${shellBanner.renderBanner { inherit name tools libraries versionCommands message; }}
     ${extraShellHook}
   '';
 }

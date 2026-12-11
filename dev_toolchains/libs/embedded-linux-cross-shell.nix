@@ -1,9 +1,4 @@
-/**
- * File: embedded-linux-cross-shell.nix
- * Author: ziyun
- * Date: 2026-07-31
- * Description: Helper for Linux SoC cross-compiling devShells.
- */
+# embedded-linux-cross-shell.nix：Linux SoC 交叉编译 devShell 的通用 helper。
 {
   pkgs,
   name,
@@ -17,20 +12,7 @@
 }:
 
 let
-  renderList = title: values:
-    pkgs.lib.optionalString (values != [ ]) ''
-      echo "${title}:"
-      ${builtins.concatStringsSep "\n" (map (value: "echo \"  - ${value}\"") values)}
-    '';
-  renderVersions = pkgs.lib.optionalString (versionCommands != [ ]) ''
-    echo "Versions:"
-    ${builtins.concatStringsSep "\n" (map (cmd: ''
-      if command -v ${cmd.bin} >/dev/null 2>&1; then
-        printf "  - ${cmd.name}: "
-        ${cmd.command} 2>/dev/null | ${pkgs.coreutils}/bin/head -n 1 || true
-      fi
-    '') versionCommands)}
-  '';
+  shellBanner = import ./shell-banner.nix { inherit pkgs; };
 in
 pkgs.mkShell {
   inherit name;
@@ -44,18 +26,13 @@ pkgs.mkShell {
     export ARCH=${arch}
     export CROSS_COMPILE=${crossPkgs.stdenv.cc.targetPrefix}
 
-    echo ""
-    echo "========================================="
-    echo " ${name}"
-    echo "========================================="
-    echo " Target         : ${crossPkgs.stdenv.targetPlatform.config}"
-    echo " ARCH           : $ARCH"
-    echo " CROSS_COMPILE  : $CROSS_COMPILE"
-    ${renderList "Tools" tools}
-    ${renderList "Libraries" libraries}
-    ${renderVersions}
-    ${pkgs.lib.optionalString (message != "") ''echo "${message}"''}
-    echo "========================================="
-    echo ""
+    ${shellBanner.renderBanner {
+      inherit name tools libraries versionCommands message;
+      info = [
+        " Target         : ${crossPkgs.stdenv.targetPlatform.config}"
+        " ARCH           : $ARCH"
+        " CROSS_COMPILE  : $CROSS_COMPILE"
+      ];
+    }}
   '';
 }

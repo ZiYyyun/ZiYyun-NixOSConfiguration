@@ -1,9 +1,4 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-04
- * Description: Default Niri + Noctalia host profile.
- */
+# 台式机（Niri + Noctalia），legacy BIOS 启动。
 { inputs, ... }:
 {
   imports = [

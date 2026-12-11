@@ -1,9 +1,4 @@
-/**
- * File: nixvim.nix
- * Author: ziyun
- * Date: 2026-08-04
- * Description: Declarative Neovim configuration powered by nixvim.
- */
+# nixvim.nix：nixvim 声明的 Neovim 配置。
 { pkgs, ... }:
 {
   programs.nixvim = {

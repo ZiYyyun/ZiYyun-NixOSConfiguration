@@ -1,9 +1,4 @@
-/**
- * File: segger.nix
- * Author: ziyun
- * Date: 2026-08-11
- * Description: SEGGER helper shell for manually installed J-Link tools.
- */
+# segger.nix：为手动安装的 SEGGER J-Link 工具提供 wrapper shell。
 { pkgs, ... }:
 let
   embeddedPackages = import ../libs/embedded-packages.nix { inherit pkgs; };

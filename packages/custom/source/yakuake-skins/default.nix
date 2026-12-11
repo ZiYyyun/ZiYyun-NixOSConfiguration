@@ -73,7 +73,7 @@ stdenv.mkDerivation {
     tar xzf ${skins.Slate} -C /tmp/slate --strip-components=1
     unpackOne /tmp/slate/Slate.tar.gz "$skinDir/Slate"
 
-    # vendor 皮肤（从 KDE 商店下载后放入 git）
+    # vendor 皮肤：KDE Store 下载有 JS 风控，无法 fetchurl，故入 git（共约 160KB）。
     if [ -d ${./vendor} ]; then
       for f in ${./vendor}/*.tar.gz; do
         [ -e "$f" ] || continue

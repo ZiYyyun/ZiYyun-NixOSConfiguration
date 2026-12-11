@@ -16,14 +16,14 @@ Current target release: **NixOS 26.05**.
 | Audio | PipeWire with ALSA, 32-bit ALSA, PulseAudio compatibility, RTKit |
 | Printing | CUPS |
 | Browser | Microsoft Edge in Home Manager packages; declarative extension install via managed policy, bookmarks synced with `edge-export-bookmarks` / `edge-import-bookmarks`; http/https default handler pinned to Edge (FDM 不再抢) |
-| Input method | Fcitx5 + Rime + Chinese addons, with GTK/Qt/X11 session variables |
+| Input method | Fcitx5 + Rime + Chinese addons, GTK/Qt/X11 session variables, GNOME Input Method Panel (`kimpanel`) extension for candidates |
 | D-Bus | Reference `dbus-daemon` implementation, chosen because `dbus-broker` was unreliable during live rebuilds |
 | Flatpak | `nix-flatpak`, Flathub via SJTU mirror, Tor Browser launcher installed |
 | WinBoat/Windows VM | ThinkPad-P14s enables Docker, KVM/libvirt, and WinBoat prerequisites; the WinBoat GUI owns the Windows container |
-| Home Manager | Git identity, user apps, VS Code Server, Ghostty config, KDE dotfiles, Niri config, nixvim, Starship, fastfetch |
+| Home Manager | Git identity, user apps, VS Code Server, KDE dotfiles, Niri config, nixvim, Starship, fastfetch |
 | Editors | Nixvim/Neovim, VS Code, CLion, Eclipse Embedded CDT, Code::Blocks |
 | Embedded IDEs | STM32CubeMX is kept out of the global system closure because it is a large vendor download that can fail during rebuild; install it only when needed |
-| Terminal | Ghostty + Starship (Catppuccin Powerline) + fastfetch + btop，全线 Catppuccin Mocha 统一；VM may need software GL, real machines are the priority |
+| Terminal | WezTerm + Starship (Catppuccin Powerline) + fastfetch + btop，全线 Catppuccin Mocha 统一；VM may need software GL, real machines are the priority |
 | Package GUIs | KDE Discover, GNOME Software, Warehouse, KDE Flatpak KCM, `nix-search-tv` |
 | Desktop shells | Shared KDE Plasma 6 + Niri + Noctalia stack on every host |
 | Theme resources | SDDM Astronaut, Fluent purple icons, Breeze/hicolor icon fallback, Oreo purple cursor |
@@ -124,7 +124,6 @@ Hardware-specific disk choices stay inside each host directory. Bootloader selec
 |       `-- source/        # custom builds from source / npm / plugins
 |-- dotfiles/
 |   |-- edge/           # Edge 书签基线（edge-export/import-bookmarks）
-|   |-- ghostty/
 |   |-- kde/
 |   |-- noctalia/       # 声明源 settings.toml + wallpapers/
 |   `-- niri/
@@ -132,7 +131,7 @@ Hardware-specific disk choices stay inside each host directory. Bootloader selec
 |   |-- libs/
 |   |-- compilers/
 |   `-- embedded/
-|-- shells/                 # runtime helpers used by dev shells / WayDroid
+|-- shells/                 # runtime helpers: dev shells / WayDroid / packet-tracer-fetch.py
 |-- wiki/
 |   |-- Dev-Embedded-Toolchains.md
 |   |-- Dev-Programming-Toolchains.md
@@ -180,7 +179,7 @@ System packages now live in `packages/system/base.nix`, `packages/system/apps.ni
 `modules/system/services/default.nix` imports:
 
 - `dbus.nix`: sets `services.dbus.implementation = "dbus"`
-- `input-method.nix`: Fcitx5, Rime, Chinese addons, config tool, input method environment variables
+- `input-method.nix`: Fcitx5 + Rime, frontends (`fcitx5-gtk`, `fcitx5-qt`), config tool, IM environment variables — see "Input Method (Fcitx5 + Rime)" below
 - `sddm.nix`: SDDM Astronaut theme
 - `auto-update.nix`: systemd timer `flake-auto-update` (enabled by default on all hosts)
 
@@ -203,6 +202,53 @@ password. Enroll with `fprintd-enroll` and check with `fprintd-list`.
 (`virtualisation.waydroid.enable`) and provisions the GAPPS Android images
 declaratively from the Tsinghua archlinuxcn mirror (see the "WayDroid" section
 below). `shells/waydroid-init.sh` is kept only for non-Nix-managed machines.
+
+### Input Method (Fcitx5 + Rime)
+
+All input-method configuration lives in `modules/system/services/input-method.nix`;
+the GNOME-only piece (panel extension) lives in `modules/system/desktop/gnome.nix`.
+
+- **Framework**: `i18n.inputMethod = { enable = true; type = "fcitx5"; }`.
+  NixOS then puts the *wrapped* `fcitx5-with-addons` binary on `PATH` and lets
+  each desktop autostart it — Plasma 6 via `kwinrc` `[Wayland] InputMethod`,
+  GNOME via the fcitx5 autostart entry. There is deliberately **no** custom
+  systemd user unit: it would race with the desktop's autostart for the
+  `org.fcitx.Fcitx5` DBus name, and bare `${pkgs.fcitx5}` has no Rime/Pinyin
+  addons, so whichever wins decides whether Chinese input works at all.
+- **Addons**: `fcitx5-rime` (Rime/中州韵 engine) and
+  `qt6Packages.fcitx5-chinese-addons`. The plain `fcitx5-chinese-addons` is
+  commented out on purpose: on Plasma 6 / GNOME 50 the Qt6 variant is the one
+  whose Pinyin engine and candidate UI actually load.
+- **Frontends** (`environment.systemPackages`): `fcitx5-gtk` (GTK 2/3/4 IM
+  module), `qt6Packages.fcitx5-qt` (Qt 5/6 IM module),
+  `qt6Packages.fcitx5-configtool` (GUI: `fcitx5-configtool`).
+- **Environment variables**: `GTK_IM_MODULE`, `QT_IM_MODULE`, `XMODIFIERS`,
+  `SDL_IM_MODULE`, `GLFW_IM_MODULE` are all set to `fcitx`. They are written
+  twice on purpose — `environment.sessionVariables` for X11/legacy sessions and
+  `environment.etc."environment.d/90-fcitx5.conf"` for the systemd user
+  instance. GUI apps started by `systemd --user` on Wayland (Plasma 6, GNOME)
+  only inherit the latter, so the `environment.d` copy is what makes input work
+  in apps launched from the dock/launcher.
+- **GNOME specifics**: fcitx5's Wayland backend cannot draw its own candidate
+  window; it needs the **Input Method Panel** extension
+  (`kimpanel@kde.org`, extensions.gnome.org/extension/261). Without it fcitx5
+  posts the notification "推荐安装输入法面板这个 GNOME Shell 扩展" and only
+  commits text without a candidate list. `gnome.nix` installs
+  `gnomeExtensions.kimpanel` and enables the uuid in both the system GSettings
+  override and the user's dconf (the user value wins once GNOME Tweaks has
+  touched the key, so both copies must agree). The panel's tray icon comes from
+  `gnomeExtensions.appindicator`. GNOME's own IBus still runs in the background;
+  it is harmless and does not need to be disabled.
+- **Rime data**: schemas and user dictionaries are *not* managed by Nix — they
+  live in `~/.local/share/fcitx5/rime/` (deployed on first start), so editing
+  `default.custom.yaml` / installing `rime-*` schemas needs no rebuild. Pick the
+  schema in `fcitx5-configtool` (输入法 → Rime) or switch on the fly with the
+  schema hotkey.
+- **Everyday use / debugging**: `Ctrl+Space` toggles, `Ctrl+Shift` cycles
+  between engines; `fcitx5-remote -r` reloads config after edits;
+  `fcitx5-diagnose` prints a full report (addons found, IM modules, DBus name
+  owner, XIM, Wayland `text-input` support) — check it first when a single app
+  refuses to accept Chinese input.
 
 ### Desktop Modules
 
@@ -264,7 +310,6 @@ Real dotfiles live in `dotfiles/`:
 ```text
 dotfiles/
 |-- edge/           # Edge 书签基线（配合 edge-export/import-bookmarks）
-|-- ghostty/
 |-- kde/
 |   `-- config/
 |-- noctalia/

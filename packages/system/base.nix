@@ -1,9 +1,4 @@
-/**
- * File: base.nix
- * Author: ziyun
- * Date: 2026-08-07
- * Description: Core system package list that should stay available on every host.
- */
+# base.nix：所有主机都保留的核心系统包。
 { pkgs, ... }:
 {
   environment.systemPackages = with pkgs; [

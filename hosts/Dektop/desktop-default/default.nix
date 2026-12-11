@@ -1,9 +1,4 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-04
- * Description: Default desktop PC profile.
- */
+# 台式机（KDE 工作站），UEFI 启动。
 { inputs, ... }:
 {
   imports = [

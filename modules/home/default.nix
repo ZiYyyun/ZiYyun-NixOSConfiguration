@@ -1,9 +1,4 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-07
- * Description: Root Home Manager module for ziyun.
- */
+# home/default.nix：ziyun 的 Home Manager 根模块。
 { ... }:
 {
   imports = [

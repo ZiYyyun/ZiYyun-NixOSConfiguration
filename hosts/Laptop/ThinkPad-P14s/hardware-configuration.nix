@@ -1,9 +1,4 @@
-/**
- * File: hardware-configuration.nix
- * Author: ziyun
- * Date: 2026-08-04
- * Description: ThinkPad P14s Gen 5 Intel filesystem layout.
- */
+# ThinkPad P14s：根与 /boot 走 UUID，swap 单独分区。
 { lib, ... }:
 {
   boot.initrd.availableKernelModules = [
@@ -16,8 +11,7 @@
   ];
 
   fileSystems."/" = {
-    # Physical install target: the dedicated SATA disk is expected to appear as
-    # /dev/sda, so use direct device paths instead of UUIDs for this profile.
+    # 全部 mkDefault，安装期可用实际分区覆盖。
     device = lib.mkDefault "/dev/disk/by-uuid/103df489-46c9-4d5f-b7d7-580965585556";
     fsType = "ext4";
   };

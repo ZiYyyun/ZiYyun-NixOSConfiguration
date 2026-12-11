@@ -1,9 +1,4 @@
-/**
- * File: legacy.nix
- * Author: ziyun
- * Date: 2026-08-06
- * Description: Legacy BIOS bootloader profile based on GRUB.
- */
+# Legacy BIOS 启动：用 GRUB 装到 /dev/sda，关闭 systemd-boot。
 { lib, ... }:
 {
   boot.loader.systemd-boot.enable = lib.mkForce false;

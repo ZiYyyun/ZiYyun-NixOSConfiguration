@@ -1,57 +1,33 @@
-# webapps.nix：用 Chromium --app=URL 把网页打包成桌面应用（豆包/千问/DeepSeek/抖音/快手/B站）。
+# webapps.nix：用 Edge --app=URL 把网页打包成桌面应用（豆包/千问/DeepSeek/抖音/快手/B站）。
 # 共用主 Edge 的默认 profile 以共享登录态；刻意不传 --class（进程级参数，会让所有 Edge 窗口归到最先启动的 PWA）。
-
+# 图标直接取各站官网/官方 CDN 的 favicon（fetchurl 钉 hash），仓库不存本地图片。
 {
   lib,
   stdenv,
-  writeText,
+  fetchurl,
   microsoft-edge,
 }:
 
 let
-  # 生成单个 WebApp：SVG 图标 + desktop entry + 启动 wrapper。
   buildWebApp =
     { name
     , displayName
     , url
-    , color # 默认图标背景色（#RRGGBB），仅在无自定义 svg 时使用
-    , glyph # 默认图标上的字符（如 豆 / Q / D），仅在无自定义 svg 时使用
-    , svg ? null # 自定义品牌 SVG（256x256），优先级高于 color/glyph
+    , icon # 官方 favicon：fetchurl 结果
+    , iconFile # 安装后的文件名（扩展名随源站，png/ico）
     }:
-    let
-      svgIcon = writeText "${name}-icon.svg" (
-        if svg != null then
-          svg
-        else
-          ''
-            <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-              <defs>
-                <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="${color}"/>
-                  <stop offset="1" stop-color="black" stop-opacity="0.35"/>
-                </linearGradient>
-              </defs>
-              <rect x="20" y="20" width="216" height="216" rx="56" fill="url(#bg)"/>
-              <text x="128" y="152" font-family="sans-serif" font-size="120"
-                    font-weight="bold" text-anchor="middle" dominant-baseline="middle"
-                    fill="#ffffff">${glyph}</text>
-            </svg>
-          ''
-      );
-    in
     stdenv.mkDerivation {
       pname = name;
       version = "1.0.0";
 
-      # 纯生成包：没有源码，跳过解包/编译，只跑 installPhase。
       dontUnpack = true;
       dontBuild = true;
 
       installPhase = ''
         runHook preInstall
-        mkdir -p $out/bin $out/share/applications $out/share/icons/hicolor/scalable/apps
+        mkdir -p $out/bin $out/share/applications $out/share/icons
 
-        install -m644 "${svgIcon}" $out/share/icons/hicolor/scalable/apps/${name}.svg
+        install -m644 ${icon} $out/share/icons/${iconFile}
 
         # 不指定 --user-data-dir → 与主 Edge 共用 profile，登录态互通；不传 --class，
         # 否则共用进程时所有 Edge 窗口会被归到最先启动的 PWA（实测把 Edge 认成抖音）。
@@ -70,7 +46,7 @@ let
         Terminal=false
         Type=Application
         Categories=Network;Chat;Web;
-        Icon=$out/share/icons/hicolor/scalable/apps/${name}.svg
+        Icon=$out/share/icons/${iconFile}
         StartupNotify=true
         EOF
         runHook postInstall
@@ -85,101 +61,66 @@ let
       };
     };
 
-  # 站点清单：name 是包名/命令名；svg 不填则用 color/glyph 生成的默认图标。
   sites = [
     {
       name = "doubao";
       displayName = "豆包";
       url = "https://www.doubao.com";
-      color = "#4F7CFF";
-      glyph = "豆";
+      iconFile = "doubao.png";
+      icon = fetchurl {
+        url = "https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/doubao_avatar_red_favicon_v2.png";
+        hash = "sha256-u/JD4E8GLSywtlG7w/TZC8FNO1udQy7iW+KI5s0LH3o=";
+      };
     }
     {
       name = "qwen-chat";
       displayName = "千问";
       url = "https://chat.qwen.ai";
-      color = "#615CED";
-      glyph = "Q";
+      iconFile = "qwen.ico";
+      icon = fetchurl {
+        url = "https://qwen.ai/favicon.ico";
+        hash = "sha256-pPbWphJ5QgZBpjfse/d3aQV/0NpAV+Z+lUZQxOM31FI=";
+      };
     }
     {
       name = "deepseek";
       displayName = "DeepSeek";
       url = "https://chat.deepseek.com";
-      color = "#4D6BFE";
-      glyph = "D";
+      iconFile = "deepseek.png";
+      icon = fetchurl {
+        url = "https://fe-static.deepseek.com/chat/icon-180.png";
+        hash = "sha256-VH6tVty3FCQxW6U7+PTDXnRe/q7OEGuft+Tc36GcGno=";
+      };
     }
     {
       name = "douyin";
       displayName = "抖音";
       url = "https://www.douyin.com";
-      color = "#000000";
-      glyph = "抖";
-      # 抖音品牌符号：黑底 + 白色音符 + 红/青双色叠影。
-      svg = ''
-        <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#2b2b2b"/>
-              <stop offset="1" stop-color="#000000"/>
-            </linearGradient>
-          </defs>
-          <rect x="20" y="20" width="216" height="216" rx="56" fill="url(#bg)"/>
-          <g transform="translate(50,50) scale(5.4)">
-            <path fill="#25F4EE" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
-          </g>
-          <g transform="translate(80,78) scale(5.4)">
-            <path fill="#FE2C55" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
-          </g>
-          <g transform="translate(66,64) scale(5.4)">
-            <path fill="#FFFFFF" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
-          </g>
-        </svg>
-      '';
+      iconFile = "douyin.ico";
+      icon = fetchurl {
+        url = "https://www.douyin.com/favicon.ico";
+        hash = "sha256-5nNI46tU+iB+HOS+eOg5nRtzp5TYGaF9hlbqKxehEJ0=";
+      };
     }
     {
       name = "kuaishou";
       displayName = "快手";
       url = "https://www.kuaishou.com";
-      color = "#FF4906";
-      glyph = "快";
-      # 快手品牌符号：橙红渐变方块 + 白色摄像机。
-      svg = ''
-        <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#FF9A00"/>
-              <stop offset="1" stop-color="#FF4906"/>
-            </linearGradient>
-          </defs>
-          <rect x="20" y="20" width="216" height="216" rx="56" fill="url(#bg)"/>
-          <rect x="150" y="52" width="42" height="30" rx="8" fill="#FFFFFF"/>
-          <g transform="translate(66,66) scale(5.1)">
-            <path fill="#FFFFFF" d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
-          </g>
-        </svg>
-      '';
+      iconFile = "kuaishou.ico";
+      icon = fetchurl {
+        url = "https://www.kuaishou.com/favicon.ico";
+        hash = "sha256-tBv1+y1KxYQ5mQK7WzQvS0HkjIdQU9li0/49ipWrtLM=";
+      };
     }
     {
       name = "bilibili";
       displayName = "哔哩哔哩";
       url = "https://www.bilibili.com";
-      color = "#FB7299";
-      glyph = "B";
-      # B站品牌符号：粉红渐变方块 + 白色小电视。
-      svg = ''
-        <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#FB7299"/>
-              <stop offset="1" stop-color="#F25E8B"/>
-            </linearGradient>
-          </defs>
-          <rect x="20" y="20" width="216" height="216" rx="56" fill="url(#bg)"/>
-          <g transform="translate(64,66) scale(5.2)">
-            <path fill="#FFFFFF" d="M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3c-.55 0-1 .45-1 1v12c0 .55.45 1 1 1h18c.55 0 1-.45 1-1V7c0-.55-.45-1-1-1zM21 19H3V7h18v12zM9 8v8l7-4z"/>
-          </g>
-        </svg>
-      '';
+      iconFile = "bilibili.png";
+      icon = fetchurl {
+        url = "https://i0.hdslb.com/bfs/static/jinkela/long/images/512.png";
+        hash = "sha256-zM+TvWTDC2yGcMuHFGAhMCnREWFVXWPu+c55HIJfJUQ=";
+      };
     }
   ];
 in

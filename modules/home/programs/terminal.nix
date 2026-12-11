@@ -1,20 +1,9 @@
-/**
- * File: terminal.nix
- * Author: ziyun
- * Date: 2026-10-09
- * Description: 终端统一 Catppuccin Mocha 主题：btop 系统监控 + Yakuake 默认皮肤。
- *
- * btop：自建 Catppuccin Mocha 主题（官方包没内置），写入
- *   ~/.config/btop/themes/catppuccin_mocha.theme 并在 btoprc 里启用。
- *   btop 运行时会写 btoprc（原子替换），所以 btoprc 用 activation 幂等设置
- *   theme 键；主题文件 btop 只读不写，用 home.file 链接即可。
- *
- * Yakuake：皮肤集里已有 Catppuccin-mocha，通过 yakuakerc 设为默认。
- */
+# terminal.nix：统一 Catppuccin Mocha 主题（btop + Yakuake）。
+# btop 会原子重写 btoprc，故用 activation 写；主题文件只读，用 home.file 链接。
 { config, lib, pkgs, ... }:
 
 let
-  # Catppuccin Mocha 配色（官方 https://github.com/catppuccin/btop）
+  # 配色取自 catppuccin/btop 官方
   btopTheme = ''
     # Catppuccin Mocha theme for btop (manual port)
     theme[main_bg]=""
@@ -52,18 +41,18 @@ let
   kwriteconfig6 = "${pkgs.kdePackages.kconfig}/bin/kwriteconfig6";
 in
 {
-  # btop 主题文件（只读，链接即可）。
+  # 主题文件只读，链接即可
   home.file.".config/btop/themes/catppuccin_mocha.theme".text = btopTheme;
 
   home.activation.terminalTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    # btop 启用 Catppuccin Mocha 主题（幂等）。
+    # 幂等启用主题
     mkdir -p "$HOME/.config/btop"
     btoprc="$HOME/.config/btop/btoprc"
     touch "$btoprc"
     sed -i "/^theme =/d" "$btoprc"
     printf 'theme = "Catppuccin Mocha"\n' >> "$btoprc"
 
-    # Yakuake 默认皮肤 = Catppuccin-mocha。
+    # Yakuake 默认皮肤
     ${kwriteconfig6} --file yakuakerc --group General --key Skin "Catppuccin-mocha"
   '';
 }

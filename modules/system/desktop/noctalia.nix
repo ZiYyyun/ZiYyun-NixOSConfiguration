@@ -1,9 +1,4 @@
-/**
- * File: noctalia.nix
- * Author: ziyun
- * Date: 2026-08-07
- * Description: Noctalia enablement.
- */
+# noctalia.nix：启用 Noctalia（上游 flake 有 bug，默认未 import）。
 { ... }:
 {
   programs.noctalia = {

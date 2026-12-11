@@ -1,13 +1,4 @@
-/**
- * File: fastfetch.nix
- * Author: ziyun
- * Date: 2026-10-09
- * Description: fastfetch 终端系统信息横幅（neofetch 的现代替代）。
- *
- * 每次打开交互终端显示一次系统信息（Catppuccin 配色 + NixOS logo）。
- * 嫌每次显示烦就删掉 programs.bash.initExtra 里的 fastfetch 行，
- * 或改成 alias fastfetch='fastfetch' 手动调用。
- */
+# fastfetch.nix：手动执行 fastfetch 时的系统信息横幅（Catppuccin 配色），不自动运行。
 { pkgs, ... }:
 {
   home.packages = [ pkgs.fastfetch ];
@@ -41,10 +32,5 @@
         "break"
       ]
     }
-  '';
-
-  # 每次打开交互终端显示一次系统信息。
-  programs.bash.initExtra = ''
-    fastfetch
   '';
 }

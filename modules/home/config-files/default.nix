@@ -1,18 +1,15 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-07
- * Description: Home Manager entrypoint for repository-managed config file links.
- */
+# config-files/default.nix：仓库托管用户配置文件的入口。
 { ... }:
 {
   imports = [
-    ./ghostty.nix
+    ./fcitx5.nix
     ./kde.nix
     ./libreoffice.nix
     ./niri.nix
-    # Temporarily disabled while upstream noctalia flake has dirtyShortRev bug.
+    # 上游 noctalia flake 有 dirtyShortRev bug，暂时禁用
     # ./noctalia.nix
+    ./qtcreator.nix
     ./user-dirs.nix
+    ./wezterm.nix
   ];
 }

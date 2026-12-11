@@ -1,1 +1,9 @@
+# nix build 产物（store 软链），不入库
 /result
+/result-*
+
+# 运行期状态与临时截图
+/state/
+/.screenshots/
+
+__pycache__/

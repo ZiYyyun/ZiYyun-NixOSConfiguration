@@ -1,9 +1,4 @@
-/**
- * File: git.nix
- * Author: ziyun
- * Date: 2026-08-07
- * Description: Home Manager Git identity and defaults.
- */
+# git.nix：Git 身份与默认配置。
 { ... }:
 {
   programs.git = {

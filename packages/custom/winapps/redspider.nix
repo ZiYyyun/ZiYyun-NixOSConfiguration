@@ -1,5 +1,6 @@
 # redspider.nix：红蜘蛛学生端（教师版加密狗安装包）用 Wine 打包。
 # 该 InstallShield 包静默安装在内 Wine 下失败，改为构建时用 unshield 解 cab，直接从 store 绿色运行 REDAgent.exe。
+# 安装包保留在 vendor/：官网只提供带版本号的免费版 zip（red_spider_v721785.zip），与本教师版不同且易失效。
 { pkgs, callPackage }:
 let
   mkWineApp = callPackage ./wine-app.nix { };

@@ -1,9 +1,4 @@
-/**
-* File: vscode-server.nix
-* Author: ziyun
-* Date: 2026-08-07
-* Description: Home Manager VS Code Server integration.
-*/
+# vscode-server.nix：VS Code Server 集成（enableFHS 让原生扩展能跑）。
 { pkgs, ... }:
 {
   services.vscode-server = {

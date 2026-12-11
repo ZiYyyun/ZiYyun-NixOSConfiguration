@@ -1,9 +1,4 @@
-/**
- * File: uefi.nix
- * Author: ziyun
- * Date: 2026-08-06
- * Description: UEFI bootloader profile based on systemd-boot.
- */
+# UEFI 启动：用 systemd-boot，关闭 GRUB。
 { lib, ... }:
 {
   boot.loader.grub.enable = lib.mkForce false;

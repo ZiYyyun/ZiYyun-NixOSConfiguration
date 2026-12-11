@@ -1,9 +1,4 @@
-/**
- * File: hardware-configuration.nix
- * Author: ziyun
- * Date: 2026-08-04
- * Description: ThinkPad X230i filesystem layout.
- */
+# X230i：根与 swap 走 UUID；GRUB 装 /dev/sdb，与 legacy.nix 默认值不同故 mkForce。
 { lib, ... }:
 {
   boot.loader.grub.device = lib.mkForce "/dev/sdb";

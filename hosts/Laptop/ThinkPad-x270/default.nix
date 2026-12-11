@@ -1,9 +1,4 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-07-31
- * Description: Host profile for Lenovo ThinkPad X270.
- */
+# ThinkPad X270，legacy BIOS 启动。
 { inputs, ... }:
 {
   imports = [

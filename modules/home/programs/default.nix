@@ -1,9 +1,4 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-07
- * Description: Home program settings entrypoint.
- */
+# programs/default.nix：用户程序设置入口。
 { ... }:
 {
   imports = [

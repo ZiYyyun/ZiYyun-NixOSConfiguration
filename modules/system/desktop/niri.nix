@@ -1,9 +1,4 @@
-/**
- * File: niri.nix
- * Author: ziyun
- * Date: 2026-08-07
- * Description: Niri Wayland compositor enablement, portal settings, and helper applications.
- */
+# niri.nix：Niri Wayland 合成器与配套 portal/helper。
 { pkgs, ... }:
 {
   hardware.graphics = {
@@ -23,7 +18,6 @@
   };
 
   environment.systemPackages = with pkgs; [
-    alacritty
     brightnessctl
     fuzzel
     grim

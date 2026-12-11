@@ -1,12 +1,5 @@
-/**
- * File: dbus.nix
- * Author: ziyun
- * Date: 2026-08-04
- * Description: D-Bus implementation selection.
- */
+# dbus.nix：用参考实现 dbus。dbus-broker 在桌面会话活跃时热切换可能 reload 失败。
 { ... }:
 {
-  # dbus-broker can fail to reload during live system switches while desktop
-  # user sessions are active. Use the reference daemon for predictable rebuilds.
   services.dbus.implementation = "dbus";
 }

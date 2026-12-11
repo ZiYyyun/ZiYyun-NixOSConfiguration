@@ -1,9 +1,4 @@
-/**
- * File: default.nix
- * Author: ziyun
- * Date: 2026-08-03
- * Description: Shared system module entrypoint.
- */
+# system/default.nix：系统模块入口。
 { ... }:
 {
   imports = [
