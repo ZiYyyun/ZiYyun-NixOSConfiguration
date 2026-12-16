@@ -12,7 +12,7 @@
     wine
     winetricks
     #openclaw
-    codex
+
     #cc-switch
     #wechat
     notepad-next
@@ -21,6 +21,8 @@
     mqttx
     postman
     gerbv
+
+    #snipaste
 
     ticktick
     # 自打包桌面应用（出现在 KDE 应用菜单）。

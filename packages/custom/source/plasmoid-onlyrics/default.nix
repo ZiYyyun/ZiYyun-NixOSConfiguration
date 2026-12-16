@@ -10,9 +10,9 @@ stdenv.mkDerivation {
   pname = "plasmoid-onlyrics";
   version = "2024-01-08";
 
-  # 走 ghfast.top 代理（github 直连不通），内容同 codeload 原始 tarball。
+  # 直连 github 的原始 tarball。
   src = fetchurl {
-    url = "https://ghfast.top/https://github.com/Illuminate-dev/plasmoid-onlyrics/archive/e98548bfa516cf7fab44eb8d0fa20dd7b50b32ce.tar.gz";
+    url = "https://github.com/Illuminate-dev/plasmoid-onlyrics/archive/e98548bfa516cf7fab44eb8d0fa20dd7b50b32ce.tar.gz";
     sha256 = "0jcpcxy66ycnlnxh2008k0d8knkmxb9l8c10qwmr968favvdpj5z";
   };
 

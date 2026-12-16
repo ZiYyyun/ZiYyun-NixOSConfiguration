@@ -9,11 +9,11 @@
 }:
 let
   pname = "cc-switch";
-  version = "3.20.2";
+  version = "4.0.56";
 
   src = fetchurl {
     url = "https://github.com/farion1231/cc-switch/releases/download/v${version}/CC-Switch-v${version}-Linux-x86_64.AppImage";
-    hash = "sha256-Ubhx8rNGRCn+GZWGE/4b9js772iEmbVnbOeoWeZLXxI=";
+    hash = "sha256-kYiWnejw0RXU3ZkjSOSpFD27mc4Nh1aRP6p78AvD58s=";
   };
 
   # AppImage 完全自包含（内联 webkit2gtk/libsoup/gnutls），wrapType2 在 bwrap 的
@@ -23,7 +23,14 @@ let
 
     # 剥离宿主注入的 LD_PRELOAD：某些 IDE 沙箱（如 Trae 的 sbox.so）会强制 preload，
     # 其 RUNPATH 指向自带旧 libstdc++，先载入后导致内联 webkit 缺 GLIBCXX_3.4.26/29/30。
-    extraBwrapArgs = [ "--unsetenv" "LD_PRELOAD" ];
+    # 关闭 WebKitGTK 的 DMABUF 渲染：该路径在部分 GPU/合成器组合下只出白屏。
+    extraBwrapArgs = [
+      "--unsetenv"
+      "LD_PRELOAD"
+      "--setenv"
+      "WEBKIT_DISABLE_DMABUF_RENDERER"
+      "1"
+    ];
   };
 
   # 仅取出 .desktop 与图标。
@@ -45,7 +52,7 @@ stdenv.mkDerivation {
 
     cp -r ${contents}/usr/share/icons/hicolor $out/share/icons/
 
-    cp "${contents}/CC Switch.desktop" $out/share/applications/${pname}.desktop
+    cp "${contents}/${pname}.desktop" $out/share/applications/${pname}.desktop
     sed -i \
       -e "s|^Exec=.*|Exec=$out/bin/${pname}|" \
       -e "s|^Icon=.*|Icon=${pname}|" \

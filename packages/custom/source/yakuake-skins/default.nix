@@ -1,10 +1,10 @@
-# yakuake-skins.nix：Yakuake 下拉终端皮肤集，皮肤目录名即皮肤 ID；github 直连不通，统一走 ghfast.top 代理。
+# yakuake-skins.nix：Yakuake 下拉终端皮肤集，皮肤目录名即皮肤 ID。
 { lib, stdenv, fetchurl }:
 
 let
   gh = { name, owner, repo, branch, sha256 }: fetchurl {
     name = "${name}.tar.gz";
-    url = "https://ghfast.top/https://github.com/${owner}/${repo}/archive/refs/heads/${branch}.tar.gz";
+    url = "https://github.com/${owner}/${repo}/archive/refs/heads/${branch}.tar.gz";
     inherit sha256;
   };
 

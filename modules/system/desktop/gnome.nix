@@ -53,6 +53,7 @@ in
     "org/gnome/settings-daemon/plugins/media-keys" = {
       custom-keybindings = [
         "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/terminal/"
+        "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/files/"
       ];
     };
     "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/terminal" = {
@@ -60,10 +61,18 @@ in
       command = "${pkgs.wezterm}/bin/wezterm";
       binding = "<Control><Alt>t";
     };
+    "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/files" = {
+      name = "Files";
+      command = "${pkgs.nautilus}/bin/nautilus";
+      binding = "<Super>e";
+    };
     "org/gnome/desktop/interface" = {
       # 用 Mono 变体保证字形同宽，否则终端列对不齐
       monospace-font-name = "JetBrainsMono Nerd Font Mono 12";
       cursor-theme = "catppuccin-mocha-mauve-cursors";
+      # Plasma 会话把这里写成 breeze，而 GNOME host 没装 breeze 图标包，
+      # 缺失后回落 hicolor → 自带应用在 dash 里大面积为空图标。
+      icon-theme = "Adwaita";
     };
     "org/gnome/desktop/background" = {
       picture-uri = "file://${desktopWallpaper}";
@@ -86,6 +95,16 @@ in
         "Vitals@CoreCoding.com"
       ];
       disabled-extensions = [ ];
+      # 固定应用写入 dconf 固化，避免每次升级/会话切换后 dock 清空或被排序打乱。
+      # 其中 obsidian / desktop-plus 来自 Flatpak 导出目录，其余在用户 profile。
+      favorite-apps = [
+        "ticktick.desktop"
+        "org.desktop_plus.desktop-plus.desktop"
+        "md.obsidian.Obsidian.desktop"
+        "trae-code.desktop"
+        "code.desktop"
+        "microsoft-edge.desktop"
+      ];
     };
     # 与扩展面板实测值一致，含未改动的默认项，防升级后外观漂移
     "org/gnome/shell/extensions/dash-to-dock" = {
@@ -103,6 +122,15 @@ in
       running-indicator-style = "BINARY";
       click-action = "focus-minimize-or-previews";
       scroll-action = "cycle-windows";
+      # 固定项/运行项始终显示，插 U 盘和回收站不被扩展自动隐藏
+      show-favorites = true;
+      show-running = true;
+      show-trash = true;
+      show-mounts = true;
+      show-mounts-network = false;
+      show-mounts-only-mounted = true;
+      middle-click-action = "launch";
+      activate-single-window = true;
       show-show-apps-button = true;
       # 只在主屏 eDP-1 显示 dock（-2 = 主显示器）
       multi-monitor = true;

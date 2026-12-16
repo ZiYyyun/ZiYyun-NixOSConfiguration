@@ -2,6 +2,7 @@
 { ... }:
 {
   imports = [
+    ./antigravity-backend.nix
     ./direnv.nix
     ./edge.nix
     ./fastfetch.nix

@@ -1,5 +1,8 @@
 # development.nix：全局 IDE 与 GUI 开发工具。
-{ pkgs, ... }:
+{ pkgs, unstable, ... }:
+let
+  deepseekHarness = pkgs.callPackage ../../packages/custom/source/deepseek-harness { };
+in
 {
   environment.systemPackages = with pkgs; [
     neovim
@@ -18,6 +21,14 @@
     # claude-code
     # dotnet-runtime_7
     # dotnet-runtime_6
+    # DeepSeek Harness：命令 dsh（`dsh web` 起 Web UI，默认 127.0.0.1:3080）。
+    deepseekHarness
+    claude-code-router
+    antigravity
+    codex
+    # OpenAI 官方 ChatGPT 桌面端（Linux 预览版）；26.05 的 pkgs.chatgpt 只有 darwin，
+    # 取 unstable 里的 linux 版本。
+    unstable.chatgpt
 
     podman
     docker

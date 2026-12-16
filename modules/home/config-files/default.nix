@@ -3,6 +3,7 @@
 {
   imports = [
     ./fcitx5.nix
+    ./fonts.nix
     ./kde.nix
     ./libreoffice.nix
     ./niri.nix

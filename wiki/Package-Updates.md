@@ -55,15 +55,15 @@ nix flake update nixpkgs
   探活；超时就等会儿再试，不要换 channel tarball 镜像（重打包会
   导致 narHash 校验失败）。
 - 只更新 nixpkgs 这一个输入；其余 github: 输入保持锁定
-  （github.com 本网络不可达，动了就拉不下来）。
+  （避免一次性重拉所有输入）。
 
 ### 2.2 nixpkgs-unstable / nixpkgs-esp 等（手动 rev bump）
 
-这些输入用 ghfast.top 代理的 GitHub tarball 锁死在特定 rev。升级流程：
+这些输入直接取 github 的 tarball 并锁死在特定 rev（需代理）。升级流程：
 
 ```bash
-# 通过代理查上游分支最新 commit
-git ls-remote https://ghfast.top/https://github.com/NixOS/nixpkgs.git refs/heads/nixos-unstable
+# 查上游分支最新 commit
+git ls-remote https://github.com/NixOS/nixpkgs.git refs/heads/nixos-unstable
 
 # 把 flake.nix 对应 url 里的 <rev> 换成查到的值，然后
 nix flake lock nixpkgs-unstable   # 只重锁这一个输入
@@ -97,9 +97,9 @@ nix flake lock nixpkgs-unstable   # 只重锁这一个输入
 |---|---|---|
 | flex-movie | flex-download.pages.dev 清单 | 自动 |
 | qwen | GitHub releases（直连 API） | 自动 |
-| codebuddy | 上游 Makefile（走 ghfast.top） | 自动 |
+| codebuddy | 上游 Makefile（走 github） | 自动 |
 | dsh | npm dist-tags | 自动 |
-| dsh-plugins | GitHub main HEAD（走 ghfast.top） | 自动 |
+| dsh-plugins | GitHub main HEAD（直连） | 自动 |
 | qoder | URL 无版本号，永远最新 | 需 `--bump qoder <版本>` |
 | trae-code | 无机器可读清单 | 需 `--bump trae-code <版本>` |
 
