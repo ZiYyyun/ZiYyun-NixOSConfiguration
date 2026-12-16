@@ -25,6 +25,7 @@ in
     deepseekHarness
     claude-code-router
     antigravity
+    opencode-desktop
     codex
     # OpenAI 官方 ChatGPT 桌面端（Linux 预览版）；26.05 的 pkgs.chatgpt 只有 darwin，
     # 取 unstable 里的 linux 版本。
