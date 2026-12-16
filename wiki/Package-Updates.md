@@ -20,10 +20,10 @@ cd ~/Documents/GitHub/ZiYyun-NixOSConfiguration
 nix flake update nixpkgs
 
 # ② 检查自定义包有哪些可更新
-./packages/custom/update.sh --check
+bash packages/custom/update.sh --check
 
 # ③ 全部自动升级并逐个构建验证（失败自动回退该包）
-./packages/custom/update.sh --bump --all --verify
+bash packages/custom/update.sh --bump --all --verify
 
 # ④ 更新 Flatpak 应用
 flatpak update
@@ -81,14 +81,14 @@ nix flake lock nixpkgs-unstable   # 只重锁这一个输入
 
 ## 3. 自定义包（update.sh）
 
-脚本位置：[packages/custom/update.sh](../packages/custom/update.sh)
+脚本位置：[packages/custom/update.sh](.bash packages/custom/update.sh)
 
 ```bash
-./packages/custom/update.sh                      # 检查全部，报告可更新项
-./packages/custom/update.sh --bump flex-movie    # 升级单个（自动探测最新版）
-./packages/custom/update.sh --bump --all         # 升级所有自动包
-./packages/custom/update.sh --bump --all --verify  # 上述 + 逐个 nix build 验证，败则回退
-./packages/custom/update.sh --bump trae-code 2.3.99999   # 手动指定版本
+bash packages/custom/update.sh                      # 检查全部，报告可更新项
+bash packages/custom/update.sh --bump flex-movie    # 升级单个（自动探测最新版）
+bash packages/custom/update.sh --bump --all         # 升级所有自动包
+bash packages/custom/update.sh --bump --all --verify  # 上述 + 逐个 nix build 验证，败则回退
+bash packages/custom/update.sh --bump trae-code 2.3.99999   # 手动指定版本
 ```
 
 各包版本探测方式：
@@ -98,13 +98,30 @@ nix flake lock nixpkgs-unstable   # 只重锁这一个输入
 | flex-movie | flex-download.pages.dev 清单 | 自动 |
 | qwen | GitHub releases（直连 API） | 自动 |
 | codebuddy | 上游 Makefile（走 github） | 自动 |
-| dsh | npm dist-tags | 自动 |
-| dsh-plugins | GitHub main HEAD（直连） | 自动 |
-| qoder | URL 无版本号，永远最新 | 需 `--bump qoder <版本>` |
-| trae-code | 无机器可读清单 | 需 `--bump trae-code <版本>` |
+| qoder（flake 名 qoder-cn） | 固定 URL 的 HEAD 指纹，变更后下载 deb 读取版本 | 自动；不能通过该 URL 下载指定历史版本 |
+| trae-code | 本机 TRAE 更新日志中的 CDN 地址 | 自动，但依赖应用运行并记录新版本；可手动指定版本 |
+| cc-switch、dsh、qoder-cli-cn、qoder-wake 等其他包 | 尚未接入当前 AUTO_PKGS 表 | 手动维护；`--all` 不包含它们 |
 
 bump 只改 `version`/`hash` 并用 `nix store prefetch-file` 取真实哈希；
-建议总是带 `--verify`，构建不过会自动回退。
+建议带 `--verify`，构建不过会尝试回退。当前脚本会操作 Git 暂存区，
+请在干净工作区运行，避免混入正在编辑的打包修复。构建通过只验证打包，不保证 GUI 行为。
+
+### 每日批量任务与部署的区别
+
+`flake-auto-update.timer` 每日午夜触发，`Persistent=true` 表示关机错过后补跑。
+服务运行 `bash packages/custom/update.sh --bump --all --verify`，成功后提交并尝试
+推送 `packages/custom`。它更新仓库配方与构建产物，**不执行系统 switch**。
+应用新版本需要另行 `sudo nixos-rebuild switch --flake .#xiaomi-book-air13`，
+保存工作后重启应用。每周 `nixos-upgrade` 是独立任务，不能把每日检测当成每日部署。
+
+```bash
+systemctl list-timers --all flake-auto-update.timer
+journalctl -u flake-auto-update --since "7 days ago"
+# 确认工作区干净后，手动触发与每日任务相同的流程（会提交并推送）
+sudo systemctl start flake-auto-update.service
+```
+
+判断结果应读取日志中的更新/构建结果，不只看服务是否 success；待修复问题见根目录 `TODO.md`。
 
 ### trae-code 怎么确认有没有新版本
 
@@ -121,13 +138,13 @@ CDN 直链验证（把查到的版本号填进去，200 = 可下载）：
 
 ```bash
 curl -sI -o /dev/null -w '%{http_code}\n' \
-  "https://lf-cdn.trae.com.cn/obj/trae-com-cn/pkg/app/releases/stable/<版本>/linux/TraeCode_CN-linux-x64.deb"
+  "https://lf-cdn.trae.com.cn/obj/trae-com-cn/pkg/app/releases/stable/<版本>/linux/TRAE_CN-linux-x64.deb"
 ```
 
 拿到新版本号后：
 
 ```bash
-./packages/custom/update.sh --bump trae-code <版本>
+bash packages/custom/update.sh --bump trae-code <版本>
 ```
 
 > 教训（2026-10-01）：靠 HEAD 探测"猜测的版本号"（74000、74500…）会漏报——

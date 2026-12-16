@@ -153,6 +153,15 @@ stdenv.mkDerivation rec {
     runHook postInstall
   '';
 
+  # Electron/ANGLE 的 dlopen 依赖不会仅因 buildInputs 而保留，参照 nixpkgs VS Code。
+  postFixup = ''
+    patchelf \
+      --add-needed ${libglvnd}/lib/libGLESv2.so.2 \
+      --add-needed ${libglvnd}/lib/libGL.so.1 \
+      --add-needed ${libglvnd}/lib/libEGL.so.1 \
+      $out/share/buddycn/buddycn
+  '';
+
   meta = with lib; {
     description = "CodeBuddy IDE - Tencent AI-powered full-stack IDE";
     homepage = "https://www.codebuddy.cn/ide/";

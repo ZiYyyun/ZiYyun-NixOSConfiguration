@@ -193,6 +193,16 @@ stdenv.mkDerivation rec {
     runHook postInstall
   '';
 
+  # Electron/ANGLE 用 dlopen 查找 GL；仅 buildInputs 不会保留这些运行时依赖。
+  # 与 nixpkgs vscode/generic.nix 一致，避免缺 libGL.so.1 后回退 SwiftShader。
+  postFixup = ''
+    patchelf \
+      --add-needed ${libglvnd}/lib/libGLESv2.so.2 \
+      --add-needed ${libglvnd}/lib/libGL.so.1 \
+      --add-needed ${libglvnd}/lib/libEGL.so.1 \
+      $out/share/trae-code/trae-cn
+  '';
+
   meta = {
     description = "TraeCode - TRAE AI IDE (new major version)";
     homepage = "https://www.trae.cn";

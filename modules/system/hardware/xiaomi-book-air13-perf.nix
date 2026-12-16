@@ -6,7 +6,8 @@
   ...
 }:
 {
-  # zram 50% = 8G，zstd ~3:1；默认优先级高于磁盘 swap，先用它
+  # zram 逻辑容量约 8 GiB，按实际写入压缩占用 RAM；压缩率随负载变化。
+  # 默认优先级高于磁盘 swap，先用它。
   zramSwap = {
     enable = true;
     algorithm = "zstd";
@@ -24,7 +25,8 @@
   # 显式压到 500M，默认配额太宽松
   services.journald.extraConfig = "SystemMaxUse=500M";
 
-  # scx_lavd 优化交互延迟；加载失败内核会回退 CFS，无风险
+  # scx_lavd 用于交互延迟调优，收益与能耗需按实际负载对照测量。
+  # sched-ext 退出后回退默认公平调度器（现代内核为 EEVDF），不代表没有风险。
   services.scx = {
     enable = true;
     scheduler = "scx_lavd";
