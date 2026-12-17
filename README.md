@@ -27,7 +27,7 @@ Current target release: **NixOS 26.05**.
 | Package GUIs | KDE Discover, GNOME Software, Warehouse, KDE Flatpak KCM, `nix-search-tv` |
 | Desktop shells | Shared KDE Plasma 6 + Niri + Noctalia stack on every host |
 | Theme resources | SDDM Astronaut, Fluent purple icons, Breeze/hicolor icon fallback, Oreo purple cursor |
-| auto-update | systemd timer (`flake-auto-update`) runs daily on all hosts: checks upstream versions, bumps hashes, verifies with `nix build`, auto-commits and pushes; `system.autoUpgrade` runs weekly to update `nixpkgs` (TUNA mirror) and rebuild the system without rebooting |
+| auto-update | Xiaomi: local `nixos-rebuild switch --flake …` updates supported custom packages before evaluation, with build verification and no automatic Git commits/pushes; daily `flake-auto-update` removed. `system.autoUpgrade` remains a separate weekly nixpkgs upgrade |
 
 ## Flake Inputs
 
@@ -181,7 +181,7 @@ System packages now live in `packages/system/base.nix`, `packages/system/apps.ni
 - `dbus.nix`: sets `services.dbus.implementation = "dbus"`
 - `input-method.nix`: Fcitx5 + Rime, frontends (`fcitx5-gtk`, `fcitx5-qt`), config tool, IM environment variables — see "Input Method (Fcitx5 + Rime)" below
 - `sddm.nix`: SDDM Astronaut theme
-- `auto-update.nix`: systemd timer `flake-auto-update` (enabled by default on all hosts)
+- `custom-update-rebuild.nix`: optional pre-switch update wrapper, enabled on Xiaomi
 
 `flatpak.nix` is imported only by host profiles that enable `nix-flatpak`.
 
@@ -737,63 +737,30 @@ Temporary rebuild with explicit substituters:
 sudo nixos-rebuild switch --flake .#p14s --option substituters "https://cache.nixos.org/ https://mirror.sjtu.edu.cn/nix-channels/store https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store https://mirrors.ustc.edu.cn/nix-channels/store"
 ```
 
-## Custom Package Auto-Update
+## Custom Package Updates Before Switch
 
-All hosts run a systemd timer (`flake-auto-update`) that **daily** checks
-upstream versions of custom packages in `packages/custom/`, bumps version +
-hash, verifies with `nix build`, and auto-commits + pushes. The next
-`nixos-rebuild` picks up the new versions automatically.
+Xiaomi's `nixos-rebuild switch --flake .#xiaomi-book-air13` entrypoint updates
+supported custom recipes **before evaluation**, verifies changed packages, and
+then delegates to native rebuild. Failed updates stop the switch. No automatic
+Git staging, commits, or pushes; the former daily service is removed.
 
-The timer is enabled by default on all hosts. To disable on a specific host:
-
-```nix
-services.flake-auto-update.enable = false;
-```
-
-### How it works
-
-```text
-systemd timer flake-auto-update (daily, Persistent=true)
-  └── packages/custom/update.sh --bump --all --verify
-        1. Probe upstream version (npm dist-tags / GitHub releases / Tauri manifest / Makefile)
-        2. nix store prefetch-file → real SRI hash
-        3. sed version + hash in derivation
-        4. nix build verification (fail → git checkout revert)
-        5. git add + commit + push
-```
-
-### Manual usage
+The reusable module is exported as `nixosModules.custom-update-rebuild`.
+The first deployment installs the wrapper; subsequent switches use it.
+For offline recovery, pass `--skip-custom-updates`. Other flake repositories,
+rollback and non-switch actions retain native behavior.
 
 ```bash
-# Check upstream versions without changing anything
-packages/custom/update.sh
-
-# Bump a single package (auto-detect version)
-packages/custom/update.sh --bump codebuddy
-
-# Bump a single package (manual version, for packages without a registry)
-packages/custom/update.sh --bump trae-code 2.4.12345
-
-# Bump all auto-detectable packages, with build verification
-packages/custom/update.sh --bump --all --verify
-
-# Trigger the systemd service immediately
-sudo systemctl start flake-auto-update
-
-# View logs
-journalctl -u flake-auto-update
+bash packages/custom/update.sh --check
+bash packages/custom/update.sh --bump --all --verify
+sudo nixos-rebuild switch --flake .#xiaomi-book-air13
 ```
 
-### Package update sources
-
-| Package | Version source | Automated |
-| --- | --- | --- |
-| flex-movie | Tauri `latest.json` manifest | fully automatic |
-| codebuddy | GitHub Makefile (`CB_VERSION`/`CB_BUILD`/`CB_HASH`) | fully automatic |
-| qwen | GitHub releases tag | fully automatic |
-| qoder | URL has no version (always latest) | needs explicit `--bump qoder <ver>` |
-| trae-code | no machine-readable manifest | needs explicit `--bump trae-code <ver>` |
-| webapps / winapps / vendored | static packages | no update needed |
+Six packages currently participate: flex-movie, qwen, cc-switch, trae-code,
+codebuddy and qoder-cn. Standard GitHub release packages use `nix-update`;
+vendor-specific packages have dedicated probes. Other recipes remain pinned.
+See [the update guide](wiki/Package-Updates.md) for coverage, failure semantics
+and first deployment, and [the design](wiki/Rebuild-Before-Switch-Updates.md)
+for community-tool comparison and module reuse.
 
 ## System Auto-Upgrade
 

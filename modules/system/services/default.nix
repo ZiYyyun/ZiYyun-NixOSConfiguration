@@ -8,6 +8,6 @@
     ./linyaps.nix
     ./mysql.nix
     ./sddm.nix
-    ./auto-update.nix
+    ./custom-update-rebuild.nix
   ];
 }

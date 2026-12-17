@@ -113,6 +113,8 @@
       };
     in
     {
+      nixosModules.custom-update-rebuild = import ./modules/system/services/custom-update-rebuild.nix;
+
       nixosConfigurations.niri-default = mkSystem [
         ./hosts/Dektop/niri-default
       ];

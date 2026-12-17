@@ -31,7 +31,7 @@ nix build .#trae-code --no-link --print-out-paths
 - Electron/ANGLE 会动态加载 `libGL.so.1` 等。参考 nixpkgs `pkgs/applications/editors/vscode/generic.nix` 的 GL 依赖处理；检查实际 GPU 子进程、日志和驱动映射，不能凭“有 gpu-process”判断硬件加速。
 - 不把通用 `LD_LIBRARY_PATH`、软件渲染变量或单个应用兼容性开关设为全局。Tauri/WebKit 与 Electron 的修复不能互相套用。
 - 原生 Wayland、XWayland、HiDPI、输入法和子窗口装饰需要一起验证；先查明已有兼容措施的用途，不要在无关修复中删除。
-- 不通过升级版本或覆盖用户设置掩盖打包错误。更新下载地址/hash 时看 `packages/custom/update.sh` 和 `wiki/Package-Updates.md`；留意其自动提交推送副作用，不用全量更新脚本做普通诊断。
+- 不通过升级版本或覆盖用户设置掩盖打包错误。更新下载地址/hash 时看 `packages/custom/update.sh` 和 `wiki/Package-Updates.md`；检查写入与失败恢复语义，普通诊断使用只读检查，不运行批量升级。
 
 应用测试优先使用独立临时 profile，限定时长，仅关闭本次启动的进程。确认无新增 GL 加载错误，并核对硬件渲染状态；最终用户的真实工作区仍需复测切换、输入和滚动。
 

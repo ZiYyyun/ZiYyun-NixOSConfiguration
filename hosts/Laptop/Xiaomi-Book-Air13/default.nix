@@ -1,6 +1,6 @@
 # 小米 Book Air 13（2022，Alder Lake 翻转本）：官方无本机 profile，用通用 Intel 笔记本栈；
 # 机型细节（键盘/背光/网卡/传感器）见 modules/system/hardware/xiaomi-book-air13.nix，桌面走 GNOME。
-{ inputs, pkgs, ... }:
+{ inputs, pkgs, config, ... }:
 {
   imports = [
     inputs.nix-flatpak.nixosModules.nix-flatpak
@@ -23,6 +23,15 @@
 
   # waydroid 全声明式，镜像放 Nix store。
   services.waydroid.enable = true;
+
+  # 本机 switch 求值前更新自打包应用，不通过午夜定时任务提交/推送。
+  programs.custom-update-rebuild = {
+    enable = true;
+    repository = "/home/ziyun/Documents/GitHub/ZiYyun-NixOSConfiguration";
+    user = "ziyun";
+    command = [ "bash" "packages/custom/update.sh" "--bump" "--all" "--verify" ];
+    runtimeInputs = with pkgs; [ bash python3 nix-update dpkg curl git config.nix.package ];
+  };
 
   # 不走 workstation.nix，显式补回 Steam。
   programs.steam.enable = true;

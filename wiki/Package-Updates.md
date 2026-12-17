@@ -22,8 +22,8 @@ nix flake update nixpkgs
 # ② 检查自定义包有哪些可更新
 bash packages/custom/update.sh --check
 
-# ③ 全部自动升级并逐个构建验证（失败自动回退该包）
-bash packages/custom/update.sh --bump --all --verify
+# ③ 已安装包装入口时，步骤⑤会批量更新自定义包；首次安装前可手动执行
+# bash packages/custom/update.sh --bump --all --verify
 
 # ④ 更新 Flatpak 应用
 flatpak update
@@ -35,8 +35,8 @@ sudo nixos-rebuild switch --flake .#xiaomi-book-air13
 sudo nix-collect-garbage -d
 ```
 
-> `nixos-rebuild` 本身不联网更新任何包版本，它只按 lock 文件构建；
-> 版本前进靠 ①③④。新文件（新建的 .nix）必须先 `git add`，否则
+> 原生 `nixos-rebuild` 不更新版本；本机包装入口在 switch 前更新自定义配方。
+> nixpkgs 和 Flatpak 的版本更新仍分别由①④负责。新文件（新建的 .nix）必须先 `git add`，否则
 > flake 在纯求值模式下报 "No such file or directory"。
 
 ---
@@ -79,78 +79,74 @@ nix flake lock nixpkgs-unstable   # 只重锁这一个输入
 
 ---
 
-## 3. 自定义包（update.sh）
+## 3. 自定义包：switch 前批量更新
 
-脚本位置：[packages/custom/update.sh](.bash packages/custom/update.sh)
-
-```bash
-bash packages/custom/update.sh                      # 检查全部，报告可更新项
-bash packages/custom/update.sh --bump flex-movie    # 升级单个（自动探测最新版）
-bash packages/custom/update.sh --bump --all         # 升级所有自动包
-bash packages/custom/update.sh --bump --all --verify  # 上述 + 逐个 nix build 验证，败则回退
-bash packages/custom/update.sh --bump trae-code 2.3.99999   # 手动指定版本
-```
-
-各包版本探测方式：
-
-| 包 | 探测源 | 说明 |
-|---|---|---|
-| flex-movie | flex-download.pages.dev 清单 | 自动 |
-| qwen | GitHub releases（直连 API） | 自动 |
-| codebuddy | 上游 Makefile（走 github） | 自动 |
-| qoder（flake 名 qoder-cn） | 固定 URL 的 HEAD 指纹，变更后下载 deb 读取版本 | 自动；不能通过该 URL 下载指定历史版本 |
-| trae-code | 本机 TRAE 更新日志中的 CDN 地址 | 自动，但依赖应用运行并记录新版本；可手动指定版本 |
-| cc-switch、dsh、qoder-cli-cn、qoder-wake 等其他包 | 尚未接入当前 AUTO_PKGS 表 | 手动维护；`--all` 不包含它们 |
-
-bump 只改 `version`/`hash` 并用 `nix store prefetch-file` 取真实哈希；
-建议带 `--verify`，构建不过会尝试回退。当前脚本会操作 Git 暂存区，
-请在干净工作区运行，避免混入正在编辑的打包修复。构建通过只验证打包，不保证 GUI 行为。
-
-### 每日批量任务与部署的区别
-
-`flake-auto-update.timer` 每日午夜触发，`Persistent=true` 表示关机错过后补跑。
-服务运行 `bash packages/custom/update.sh --bump --all --verify`，成功后提交并尝试
-推送 `packages/custom`。它更新仓库配方与构建产物，**不执行系统 switch**。
-应用新版本需要另行 `sudo nixos-rebuild switch --flake .#xiaomi-book-air13`，
-保存工作后重启应用。每周 `nixos-upgrade` 是独立任务，不能把每日检测当成每日部署。
+本机启用 `programs.custom-update-rebuild` 后，常用命令保持不变：
 
 ```bash
-systemctl list-timers --all flake-auto-update.timer
-journalctl -u flake-auto-update --since "7 days ago"
-# 确认工作区干净后，手动触发与每日任务相同的流程（会提交并推送）
-sudo systemctl start flake-auto-update.service
+sudo nixos-rebuild switch --flake .#xiaomi-book-air13
 ```
 
-判断结果应读取日志中的更新/构建结果，不只看服务是否 success；待修复问题见根目录 `TODO.md`。
+系统 PATH 中的包装入口先以 `ziyun` 身份运行更新，再调用原生 rebuild。更新发生在
+求值之前，新版本进入同一次系统构建；不是 activation 脚本，也没有每日自动提交推送。
+`flake.lock` 不会因此自动升级。
 
-### trae-code 怎么确认有没有新版本
+### 首次安装与离线恢复
 
-官网无版本清单，CDN 也没法枚举版本号——**最可靠的方法是看应用自己的
-更新检查日志**（应用每次启动都会查询官方更新服务）：
+第一次需要用现有原生命令 switch 安装包装入口；这一轮不会自动触发新钩子。
+如果希望首次部署也更新，先手动运行下面的批量命令，再执行 switch。
+安装完成后可以显式跳过联网更新，用当前锁定配方恢复系统：
 
 ```bash
-grep -rhoaE 'latestVersion: [0-9.]+' \
-  ~/.config/"Trae CN"/logs/*/main.log | tail -1
-# 输出形如 latestVersion: 2.3.87416
+sudo nixos-rebuild switch --flake .#xiaomi-book-air13 --skip-custom-updates
 ```
 
-CDN 直链验证（把查到的版本号填进去，200 = 可下载）：
+仅匹配配置的本地仓库路径和 `switch` 动作。其他仓库、远端 flake、build/test/boot、
+`--rollback`、`--store-path` 和帮助命令交给原生 rebuild。
+必须使用 `--flake <本地仓库>#<主机>`；未带 `--flake` 的原生默认寻址不被劫持。
+直接调用 Nix store 内的原生 rebuild 或其他工具（如 nh）不会经过此包装入口。
+
+### 手动检查与批量更新
 
 ```bash
-curl -sI -o /dev/null -w '%{http_code}\n' \
-  "https://lf-cdn.trae.com.cn/obj/trae-com-cn/pkg/app/releases/stable/<版本>/linux/TRAE_CN-linux-x64.deb"
+bash packages/custom/update.sh --check
+bash packages/custom/update.sh --bump --all --verify
+bash packages/custom/update.sh --bump trae-code 2.3.113839 --verify
 ```
 
-拿到新版本号后：
+所有写入始终构建验证，`--verify` 保留作兼容参数。工具来自本仓库锁定 nixpkgs；
+无本机工具时脚本进入临时 `nix shell`，不会全局安装。
 
-```bash
-bash packages/custom/update.sh --bump trae-code <版本>
-```
+| 包 | 探测/更新方式 |
+|---|---|
+| qwen、cc-switch | 有限超时查询 GitHub latest，再交给 `nix-update --flake --version=…` |
+| flex-movie | 官方 Tauri JSON 更新清单 |
+| trae-code | 本机 TRAE 日志中的官方 CDN 地址，也可显式版本 |
+| codebuddy | 上游 Makefile 的完整 version/build/hash |
+| qoder-cn（兼容名字 qoder） | 固定 URL 下载 deb，读取 control 版本与真实 hash |
 
-> 教训（2026-10-01）：靠 HEAD 探测"猜测的版本号"（74000、74500…）会漏报——
-> 真实构建号是不规则的（73737 → 87416），探测法探不出来。版本号以下载器/
-> 应用日志为准。官方 changelog（www.trae.cn/changelog）显示的是 3.3.x 的
-> appVersion，与 DEB 的构建号（2.3.xxxxx）是两套编号，不要混用。
+TRAE 没有候选日志时保留当前版本并明确提示，不能声称上游无更新。
+Qoder 没有可靠版本清单，检查需要下载移动 URL 的 deb；不再用 HEAD 未变推断“最新”。
+`--all` 指上表，其他包会列为未自动化，保留声明版本。dsh 的 npm lock 与依赖 hash、
+厂商 CLI、Wine/静态资源需要各自的更新策略，不能仅改一个 version。
+
+### 失败与并发语义
+
+- 不自动 git add/commit/push，不覆盖已有修改的目标配方；无关配置可以保持 dirty。
+- 每个包独立检查；失败恢复该包更新前的精确内容，继续检查其他包，最后返回失败。
+- 任一真实失败都阻止后续 switch；成功包的配方保留供检查。提交/处理这些配方后重试，
+  或显式跳过更新。更新器不会把构建成功等同于 GUI 功能验证。
+- 更新锁阻止两个批量更新同时写入；包装入口另有 switch 锁阻止同一入口并行执行。
+  不要在更新/构建期间手工编辑同一配方或另行运行不经过包装的更新命令。
+- 每包预取、探测和构建有超时；构建限制为 2 个作业、每作业 2 核。
+
+### 复用
+
+模块已导出为 `nixosModules.custom-update-rebuild`。其他 flake 可导入并配置
+`repository`、`user`、`command` 和 `runtimeInputs`；模块只负责命令生命周期，
+不绑定这些厂商，也不要求使用本仓库的更新器。
+
+社区方案选择与原理见 [Rebuild 前更新模块](Rebuild-Before-Switch-Updates.md)。
 
 ---
 
