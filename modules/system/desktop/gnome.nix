@@ -27,7 +27,7 @@ in
   # appindicator 给 fcitx5 托盘图标；eye-on-cursor 替代已停更的 Eye and Mouse Extended。
   services.desktopManager.gnome.extraGSettingsOverrides = ''
     [org.gnome.shell]
-    enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'dash-to-dock@micxgx.gmail.com', 'kimpanel@kde.org', 'eye-on-cursor@djinnalexio.github.io', 'Vitals@CoreCoding.com']
+    enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'dash-to-dock@micxgx.gmail.com', 'kimpanel@kde.org', 'eye-on-cursor@djinnalexio.github.io', 'Vitals@CoreCoding.com', 'yakuake-extension@kde.org']
   '';
 
   # 小米翻转本的自动旋转：GNOME 直接消费 iio-sensor-proxy（见 xiaomi-book-air13.nix）。
@@ -42,6 +42,8 @@ in
     gnomeExtensions.eye-on-cursor
     # 顶栏 CPU / 内存 / 网速，uuid Vitals@CoreCoding.com
     gnomeExtensions.vitals
+    # 下拉式终端（Yakuake 风格），uuid yakuake-extension@kde.org
+    gnomeExtensions.yakuake
     # 多输出包，必须选具体 output，默认 out 是空的
     catppuccin-cursors.mochaMauve
     # 加入闭包，否则 dconf 里记的路径会被 GC 回收
@@ -93,6 +95,7 @@ in
         "kimpanel@kde.org"
         "eye-on-cursor@djinnalexio.github.io"
         "Vitals@CoreCoding.com"
+        "yakuake-extension@kde.org"
       ];
       disabled-extensions = [ ];
       # 固定应用写入 dconf 固化，避免每次升级/会话切换后 dock 清空或被排序打乱。
