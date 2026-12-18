@@ -108,6 +108,28 @@
 
 ---
 
+
+
+## 文档与专题索引
+
+| 文档 | 内容说明 |
+| --- | --- |
+| [agent.md](agent.md) | 仓库协作约定、配置边界与验证规范 |
+| [skill.md](skill.md) / [SKILL.md](skills/nixos-maintenance/SKILL.md) | 仓库内 NixOS 维护与性能/打包工作流技能 |
+| [TODO.md](TODO.md) | 当前待办事项、待验证任务与自动更新改进项 |
+| [wiki/Host-Switching.md](wiki/Host-Switching.md) | 多主机切换、测试与硬件 Profile 说明 |
+| [wiki/Package-Updates.md](wiki/Package-Updates.md) | 自定义软件包版本探测与更新手册 |
+| [wiki/Electron-GL-Runtime.md](wiki/Electron-GL-Runtime.md) | 自打包 Electron 应用 GL 运行时依赖排障与验证方法 |
+| [wiki/Dev-Programming-Toolchains.md](wiki/Dev-Programming-Toolchains.md) | 通用编程语言 `devShell` 使用说明 |
+| [wiki/Dev-Embedded-Toolchains.md](wiki/Dev-Embedded-Toolchains.md) | 嵌入式 MCU / SoC `devShell` 与烧录工具说明 |
+| [wiki/Xiaomi-Book-Air13-Performance.md](wiki/Xiaomi-Book-Air13-Performance.md) | 小米 Book Air 13 性能调优、zram 与 `scx_lavd` 说明 |
+| [wiki/xiaomi-book-air13-linux-hardware-research.md](wiki/xiaomi-book-air13-linux-hardware-research.md) | 小米 Book Air 13 Linux 硬件调研档案 |
+| [packages/custom/winapps/README.md](packages/custom/winapps/README.md) | Wine 打包的局域网 Windows 应用说明 |
+
+
+
+---
+
 ## 快速开始与部署
 
 ### 日常构建与切换
@@ -357,22 +379,6 @@ nix develop .#rockchip   # 瑞芯微平台交叉编译与刷机工具
 </details>
 
 ---
-
-## 文档与专题索引
-
-| 文档 | 内容说明 |
-| --- | --- |
-| [agent.md](agent.md) | 仓库协作约定、配置边界与验证规范 |
-| [skill.md](skill.md) / [SKILL.md](skills/nixos-maintenance/SKILL.md) | 仓库内 NixOS 维护与性能/打包工作流技能 |
-| [TODO.md](TODO.md) | 当前待办事项、待验证任务与自动更新改进项 |
-| [wiki/Host-Switching.md](wiki/Host-Switching.md) | 多主机切换、测试与硬件 Profile 说明 |
-| [wiki/Package-Updates.md](wiki/Package-Updates.md) | 自定义软件包版本探测与更新手册 |
-| [wiki/Electron-GL-Runtime.md](wiki/Electron-GL-Runtime.md) | 自打包 Electron 应用 GL 运行时依赖排障与验证方法 |
-| [wiki/Dev-Programming-Toolchains.md](wiki/Dev-Programming-Toolchains.md) | 通用编程语言 `devShell` 使用说明 |
-| [wiki/Dev-Embedded-Toolchains.md](wiki/Dev-Embedded-Toolchains.md) | 嵌入式 MCU / SoC `devShell` 与烧录工具说明 |
-| [wiki/Xiaomi-Book-Air13-Performance.md](wiki/Xiaomi-Book-Air13-Performance.md) | 小米 Book Air 13 性能调优、zram 与 `scx_lavd` 说明 |
-| [wiki/xiaomi-book-air13-linux-hardware-research.md](wiki/xiaomi-book-air13-linux-hardware-research.md) | 小米 Book Air 13 Linux 硬件调研档案 |
-| [packages/custom/winapps/README.md](packages/custom/winapps/README.md) | Wine 打包的局域网 Windows 应用说明 |
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/footers/gray0_ctp_on_line.svg" alt="Catppuccin Footer" />
