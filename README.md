@@ -1,876 +1,387 @@
-# ZiYyun NixOS Configuration
+<div align="center">
+  <img src="https://raw.githubusercontent.com/NixOS/nixos-artwork/master/logo/nix-snowflake-colours.svg" alt="NixOS Logo" width="100px" />
+  <h1>ZiYyun's NixOS Configuration</h1>
+  <a href="https://github.com/catppuccin/catppuccin">
+    <img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/palette/macchiato.png" alt="Catppuccin Macchiato Palette" width="600px" />
+  </a>
+</div>
 
-This repository is ziyun's personal NixOS flake. It keeps host profiles, desktop environments, hardware quirks, Home Manager user configuration, KDE/Niri dotfiles, Flatpak apps, development tools, and embedded dev shells in one reproducible place.
+<p align="center">
+  基于 Nix Flakes、Lix 与 Home Manager 的多主机可复现 NixOS 桌面与嵌入式开发环境配置
+</p>
 
-Current target release: **NixOS 26.05**.
+<p align="center">
+  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a>
+</p>
 
-## What Is Managed
+<div align="center">
+  <a href="https://github.com/ZiYyyun/ZiYyun-NixOSConfiguration/stargazers">
+    <img src="https://img.shields.io/github/stars/ZiYyyun/ZiYyun-NixOSConfiguration?color=F5BDE6&labelColor=303446&style=for-the-badge&logo=starship&logoColor=F5BDE6" alt="GitHub Stars">
+  </a>
+  <a href="https://github.com/ZiYyyun/ZiYyun-NixOSConfiguration">
+    <img src="https://img.shields.io/github/repo-size/ZiYyyun/ZiYyun-NixOSConfiguration?color=C6A0F6&labelColor=303446&style=for-the-badge&logo=github&logoColor=C6A0F6" alt="Repo Size">
+  </a>
+  <a href="https://nixos.org">
+    <img src="https://img.shields.io/badge/NixOS-26.05-91D7E3?style=for-the-badge&logo=nixos&logoColor=white&label=NixOS&labelColor=303446" alt="NixOS 26.05">
+  </a>
+  <a href="https://lix.systems">
+    <img src="https://img.shields.io/badge/Lix-Flakes-89B4FA?style=for-the-badge&logo=nixos&logoColor=89B4FA&labelColor=303446" alt="Lix + Flakes">
+  </a>
+  <a href="https://github.com/nix-community/home-manager">
+    <img src="https://img.shields.io/badge/Home_Manager-26.05-A6E3A1?style=for-the-badge&labelColor=303446" alt="Home Manager 26.05">
+  </a>
+  <a href="https://github.com/ZiYyyun/ZiYyun-NixOSConfiguration/commits/main">
+    <img src="https://img.shields.io/github/last-commit/ZiYyyun/ZiYyun-NixOSConfiguration?color=FAB387&labelColor=303446&style=for-the-badge&logo=git&logoColor=FAB387" alt="Last Commit">
+  </a>
+</div>
 
-| Area | Current State |
+<p align="center">
+  <a href="#主机矩阵">主机矩阵</a> ·
+  <a href="#快速开始与部署">快速开始</a> ·
+  <a href="#核心技术栈">核心技术栈</a> ·
+  <a href="#开发与嵌入式环境">开发工具链</a> ·
+  <a href="#仓库目录结构">目录结构</a> ·
+  <a href="#进阶说明与专题参考">进阶参考</a> ·
+  <a href="#文档与专题索引">Wiki 索引</a>
+</p>
+
+---
+
+## 视觉与壁纸预览
+
+仓库统一采用 **Catppuccin Mocha / Macchiato** 视觉基调（WezTerm、Starship、btop、Yakuake、Nixvim 全线统一），配套壁纸与登录主题资源均保存在仓库内：
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="wallpaper/wallpaperMain_light.jpg" alt="Main Light Wallpaper" />
+      <br />
+      <sub><b>主桌面壁纸（浅色）</b> · <code>wallpaper/wallpaperMain_light.jpg</code></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="wallpaper/wallpaper3_dark.jpg" alt="Dark Wallpaper" />
+      <br />
+      <sub><b>暗色桌面壁纸</b> · <code>wallpaper/wallpaper3_dark.jpg</code></sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>查看更多视觉素材（登录壁纸 & KDE 桌面布局参考图）</summary>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="wallpaper/login.jpg" alt="Login Wallpaper" />
+      <br />
+      <sub><b>锁屏 / 登录壁纸</b> · <code>wallpaper/login.jpg</code></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="dotfiles/kde/wallpapers/ZiYyun_KDE_DesktopShort.png" alt="KDE Layout Reference" />
+      <br />
+      <sub><b>KDE Plasma 6 面板与 Dock 布局参考</b> · <code>dotfiles/kde/wallpapers/ZiYyun_KDE_DesktopShort.png</code></sub>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+---
+
+## 主机矩阵
+
+本仓库通过 [flake.nix](flake.nix) 导出 **7 台物理/桌面主机配置**，均共享 `configuration.nix`、`modules/system`、`packages/system` 与 `ziyun` 的 Home Manager 配置：
+
+| Flake 输出 | 设备型号 / 定位 | 引导与磁盘布局 | 桌面会话 | 硬件栈与特色服务 | 入口文件 |
+| --- | --- | --- | --- | --- | --- |
+| **`nec-m720q`** ✨ | **NEC PC-MKL31CZG3**（联想 ThinkCentre M720q Tiny 同平台，i3-8100T / UHD 630 / 16 GiB） | **UEFI**（`systemd-boot`）· `by-label/boot` + `by-label/nixos`（均 `mkDefault`） | KDE Plasma 6 + Niri（SDDM 2560×1440 缩放） | `common/cpu/intel/coffee-lake` + `common-pc` + `common-pc-ssd` + 增量 `nec-m720q.nix`（蓝牙、thermald、8 GiB zram、fwupd）+ Flatpak + WinBoat + WayDroid | [NEC-M720q](hosts/Dektop/NEC-M720q/default.nix) |
+| `xiaomi-book-air13` | **小米 Book Air 13（2022）**（Alder Lake 翻转本，2880×1800） | **UEFI**（`systemd-boot`）· UUID 挂载 `/`, `/boot`, swap | **GNOME + Niri**（`gnome.nix` + `niri.nix`，SDDM 2K+ 缩放） | `xiaomi-book-air13.nix` + `xiaomi-book-air13-perf.nix`（`scx_lavd`、zram）+ Flatpak + WinBoat + WayDroid + Steam + CLion | [Xiaomi-Book-Air13](hosts/Laptop/Xiaomi-Book-Air13/default.nix) |
+| `p14s` | **ThinkPad P14s Gen 5 Intel** | **UEFI**（`systemd-boot`）· UUID 挂载（`mkDefault`） | KDE Plasma 6 + Niri | `lenovo-thinkpad-p14s-intel-gen5` + `thinkpad.nix` + `nvidia.nix`（PRIME/RTD3）+ `fprintd` + Flatpak + WinBoat + WayDroid | [ThinkPad-P14s](hosts/Laptop/ThinkPad-P14s/default.nix) |
+| `x270` | **ThinkPad X270** | **Legacy BIOS**（GRUB `/dev/sda`）· 根分区 `/dev/sda2` | KDE Plasma 6 + Niri | `lenovo-thinkpad-x270` + `thinkpad.nix` + `thinkpad-legacy.nix`（`thinkfan`、`acpi_osi=Linux`）+ Flatpak | [ThinkPad-x270](hosts/Laptop/ThinkPad-x270/default.nix) |
+| `x230` | **ThinkPad X230i** | **Legacy BIOS**（GRUB `/dev/sdb`）· UUID 挂载根与 swap（保留 `系统` NTFS 盘） | KDE Plasma 6 + Niri | `lenovo-thinkpad-x230` + `thinkpad.nix` + `thinkpad-legacy.nix` + Flatpak | [ThinkPad-x230i](hosts/Laptop/ThinkPad-x230i/default.nix) |
+| `desktop-default` | **通用台式机（UEFI）** | **UEFI**（`systemd-boot`）· 根分区 `/dev/nvme0n1p2` | KDE Plasma 6 + Niri | `common-pc` + `common-pc-ssd` + Flatpak | [desktop-default](hosts/Dektop/desktop-default/default.nix) |
+| `niri-default` | **通用台式机（Legacy）** | **Legacy BIOS**（GRUB `/dev/sda`）· 根分区 `/dev/sda1` | KDE Plasma 6 + Niri | 无额外硬件 profile，含 Flatpak | [niri-default](hosts/Dektop/niri-default/default.nix) |
+
+> [!NOTE]
+> - 除 `xiaomi-book-air13` 单独使用 GNOME + Niri（[gnome.nix](modules/system/desktop/gnome.nix) + [niri.nix](modules/system/desktop/niri.nix)）外，其余图形主机均导入 [workstation.nix](modules/system/desktop/workstation.nix)（KDE Plasma 6 + Niri）。`noctalia.nix` 因上游 flake 存在 `dirtyShortRev` 问题暂时注释禁用。
+> - 硬件专属参数与磁盘配置严格放在 `hosts/` 与 `modules/system/hardware/`，不污染公共基础层；引导方式显式选择 [uefi.nix](hosts/common/boot/uefi.nix) 或 [legacy.nix](hosts/common/boot/legacy.nix)。
+
+---
+
+
+
+## 文档与专题索引
+
+| 文档 | 内容说明 |
 | --- | --- |
-| Nix | Flakes enabled, `nix-command` enabled, Lix enabled from nixpkgs, `nixpkgs` pinned to the `nixos-26.05` Git branch |
-| Binary cache | Domestic university mirrors first, official `cache.nixos.org` as fallback |
-| User | Normal user `ziyun`, wheel/networkmanager groups, Home Manager enabled |
-| Locale | `zh_CN.UTF-8`, timezone `Asia/Shanghai`, XKB layout `cn` |
-| Network | NetworkManager, OpenSSH |
-| Audio | PipeWire with ALSA, 32-bit ALSA, PulseAudio compatibility, RTKit |
-| Printing | CUPS |
-| Browser | Microsoft Edge in Home Manager packages; declarative extension install via managed policy, bookmarks synced with `edge-export-bookmarks` / `edge-import-bookmarks`; http/https default handler pinned to Edge (FDM 不再抢) |
-| Input method | Fcitx5 + Rime + Chinese addons, GTK/Qt/X11 session variables, GNOME Input Method Panel (`kimpanel`) extension for candidates |
-| D-Bus | Reference `dbus-daemon` implementation, chosen because `dbus-broker` was unreliable during live rebuilds |
-| Flatpak | `nix-flatpak`, Flathub via SJTU mirror, Tor Browser launcher installed |
-| WinBoat/Windows VM | ThinkPad-P14s enables Docker, KVM/libvirt, and WinBoat prerequisites; the WinBoat GUI owns the Windows container |
-| Home Manager | Git identity, user apps, VS Code Server, KDE dotfiles, Niri config, nixvim, Starship, fastfetch |
-| Editors | Nixvim/Neovim, VS Code, CLion, Eclipse Embedded CDT, Code::Blocks |
-| Embedded IDEs | STM32CubeMX is kept out of the global system closure because it is a large vendor download that can fail during rebuild; install it only when needed |
-| Terminal | WezTerm + Starship (Catppuccin Powerline) + fastfetch + btop，全线 Catppuccin Mocha 统一；VM may need software GL, real machines are the priority |
-| Package GUIs | KDE Discover, GNOME Software, Warehouse, KDE Flatpak KCM, `nix-search-tv` |
-| Desktop shells | Shared KDE Plasma 6 + Niri + Noctalia stack on every host |
-| Theme resources | SDDM Astronaut, Fluent purple icons, Breeze/hicolor icon fallback, Oreo purple cursor |
-| auto-update | Xiaomi: local `nixos-rebuild switch --flake …` updates supported custom packages before evaluation, with build verification and no automatic Git commits/pushes; daily `flake-auto-update` removed. `system.autoUpgrade` remains a separate weekly nixpkgs upgrade |
+| [agent.md](agent.md) | 仓库协作约定、配置边界与验证规范 |
+| [skill.md](skill.md) / [SKILL.md](skills/nixos-maintenance/SKILL.md) | 仓库内 NixOS 维护与性能/打包工作流技能 |
+| [TODO.md](TODO.md) | 当前待办事项、待验证任务与自动更新改进项 |
+| [wiki/Host-Switching.md](wiki/Host-Switching.md) | 多主机切换、测试与硬件 Profile 说明 |
+| [wiki/Package-Updates.md](wiki/Package-Updates.md) | 自定义软件包版本探测与更新手册 |
+| [wiki/Electron-GL-Runtime.md](wiki/Electron-GL-Runtime.md) | 自打包 Electron 应用 GL 运行时依赖排障与验证方法 |
+| [wiki/Dev-Programming-Toolchains.md](wiki/Dev-Programming-Toolchains.md) | 通用编程语言 `devShell` 使用说明 |
+| [wiki/Dev-Embedded-Toolchains.md](wiki/Dev-Embedded-Toolchains.md) | 嵌入式 MCU / SoC `devShell` 与烧录工具说明 |
+| [wiki/Xiaomi-Book-Air13-Performance.md](wiki/Xiaomi-Book-Air13-Performance.md) | 小米 Book Air 13 性能调优、zram 与 `scx_lavd` 说明 |
+| [wiki/xiaomi-book-air13-linux-hardware-research.md](wiki/xiaomi-book-air13-linux-hardware-research.md) | 小米 Book Air 13 Linux 硬件调研档案 |
+| [packages/custom/winapps/README.md](packages/custom/winapps/README.md) | Wine 打包的局域网 Windows 应用说明 |
 
-## Flake Inputs
 
-| Input | Purpose |
+
+---
+
+## 快速开始与部署
+
+### 日常构建与切换
+
+在仓库根目录执行（以 `nec-m720q` 或目标主机名替换 `<host>`）：
+
+```bash
+# 1. 仅构建系统闭包，不激活（适合提前验证与拉取缓存）
+nix build .#nixosConfigurations.<host>.config.system.build.toplevel
+
+# 2. 临时切换测试（不写入默认启动项，重启即可回退）
+sudo nixos-rebuild test --flake .#<host>
+
+# 3. 正式切换并写入启动项
+sudo nixos-rebuild switch --flake .#<host>
+```
+
+> [!TIP]
+> 在 Git 托管的 Flake 中，未跟踪的新 `.nix` 文件会被 Nix 忽略。新增主机或模块文件后请先执行 `git add` 暂存，或临时使用 `path:.#<host>` 进行测试。
+
+### NEC M720q（`nec-m720q`）全新 UEFI 安装指南
+
+由于原机 256 GB NVMe（Maxio `1e4b:1001`）原 Windows `C:` 分区仅余 ~10.35 GiB、ESP 仅 100 MiB，[hosts/Dektop/NEC-M720q/hardware-configuration.nix](hosts/Dektop/NEC-M720q/hardware-configuration.nix) 默认采用**整盘/新盘单独安装 NixOS** 的标签挂载方案（均带 `lib.mkDefault`）：
+
+1. **进 BIOS 确认**：开启 `UEFI` 引导（关闭 Secure Boot 即可直接加载未签名模块），并在需要使用 WinBoat / KVM 时确认开启 `VT-x` 与 `VT-d`。
+2. **GPT 分区与打标**（注意 FAT32 卷标区分大小写，`/dev/disk/by-label/boot` 需小写 `boot`；建议 ESP ≥ 512 MiB）：
+
+   ```bash
+   parted /dev/nvme0n1 -- mklabel gpt
+   parted /dev/nvme0n1 -- mkpart ESP fat32 1MiB 512MiB
+   parted /dev/nvme0n1 -- set 1 esp on
+   parted /dev/nvme0n1 -- mkpart primary ext4 512MiB 100%
+
+   mkfs.fat -F 32 -n boot /dev/nvme0n1p1
+   mkfs.ext4 -L nixos /dev/nvme0n1p2
+   ```
+
+3. **挂载并安装**：
+
+   ```bash
+   mount /dev/disk/by-label/nixos /mnt
+   mkdir -p /mnt/boot
+   mount -o umask=077 /dev/disk/by-label/boot /mnt/boot
+
+   nixos-install --flake .#nec-m720q
+   ```
+
+> 如使用 Calamares 图形安装器或保留多分区布局，安装后运行 `lsblk -f` 查看实际 UUID，替换 `hosts/Dektop/NEC-M720q/hardware-configuration.nix` 中 `/` 与 `/boot` 的 `device` 即可。本主机未配置磁盘 `swapDevices`（由 `zramSwap` 提供 8 GiB zstd 压缩交换空间），避免无独立 swap 分区时开机超时。
+
+---
+
+## 核心技术栈
+
+| 领域 | 当前配置状态 |
 | --- | --- |
-| `nixpkgs` | Main package set, `nixos-26.05` branch fetched from TUNA's git mirror |
-| `flake-parts` | Shared transitive input for nixvim and VS Code Server |
-| `nixpkgs-lib` | Shared flake-parts library input |
-| `systems` | Shared systems list for nixvim |
-| `home-manager` | Home Manager release `26.05` |
-| `nix-flatpak` | Declarative Flatpak remote and package management |
-| `nixos-hardware` | Official hardware profiles for ThinkPads and desktop PC defaults |
-| `nixos-vscode-server` | VS Code Remote server support through Home Manager |
-| `noctalia` | Noctalia shell NixOS module |
-| `nixvim` | Flake-based Neovim configuration |
+| **Nix / Flakes** | 启用 `nix-command` 与 `flakes`，使用 nixpkgs 提供的 **Lix**（`nix.package = pkgs.lix`），主仓库锁定 `nixos-26.05` 分支 |
+| **二进制缓存** | 优先使用国内镜像（SJTU → TUNA → USTC），官方 `cache.nixos.org` 兜底 |
+| **用户与本地化** | 普通用户 `ziyun`（`wheel`、`networkmanager`、`dialout` 组），中文环境 `zh_CN.UTF-8`，时区 `Asia/Shanghai`，XKB 布局 `cn` |
+| **网络与通信** | NetworkManager、OpenSSH；防火墙放行飞秋（2425 TCP/UDP）与红蜘蛛教师端（1688 TCP / 1688-1691 UDP） |
+| **音频与打印** | PipeWire（ALSA / 32-bit ALSA / PulseAudio 兼容 / RTKit），CUPS 打印服务 |
+| **桌面会话** | 共享 SDDM（`pixel_sakura` 动态主题 + `oreo_purple_cursors`）；Plasma 6（含 QML applet 补齐 overlay）+ Niri；小米翻转本使用 GNOME + Niri |
+| **中文输入法** | Fcitx5 + Rime + `qt6Packages.fcitx5-chinese-addons`，配置 `environment.d` 以适配 Wayland 桌面；GNOME 额外集成 `kimpanel` 候选窗扩展 |
+| **字体方案** | 西文 `Nunito` + 中文 `MiSans`（自打包）/ `Noto CJK SC` + 等宽 `JetBrainsMono Nerd Font` + `corefonts` + Windows 办公字体（同步至 `~/.local/share/fonts` 供 Flatpak 读取） |
+| **浏览器与书签** | Firefox + Microsoft Edge；Edge 通过受管策略声明式安装扩展，书签使用 `edge-export-bookmarks` / `edge-import-bookmarks` 同步，http/https 默认处理器锁定 Edge |
+| **终端与编辑器** | **WezTerm** + Starship（Catppuccin Powerline）+ fastfetch + btop + Yakuake + **Nixvim**（Catppuccin Mocha / Treesitter / Telescope / Lualine / Which-key / Yazi） |
+| **软件商店与 Flatpak** | `nix-flatpak`（**USTC** Flathub 镜像，按 `daily` / `dev` / `office` 拆分清单）+ 如意玲珑（Linyaps）+ Warehouse / Discover / GNOME Software / `nix-search-tv` |
+| **开发与 AI 工具** | Neovim、VS Code、IntelliJ IDEA、Android Studio、Eclipse Embedded CDT、Code::Blocks、MySQL 8.4 LTS（`127.0.0.1:3306`）、Docker & Podman、TRAE CN、CodeBuddy、Qoder、DeepSeek Harness 等 |
+| **跨平台兼容层** | **WinBoat**（Docker + KVM/libvirt 运行 Windows 容器，支持主机：`p14s`、`xiaomi-book-air13`、`nec-m720q`）；**WayDroid**（全声明式清华镜像 GAPPS + `libndk`）；**WinApps**（Wine 打包飞秋、红蜘蛛、Luatools） |
+| **自动更新** | `custom-update-rebuild` 在 `nixos-rebuild switch` 求值前用 `update.sh --bump --all --verify` 更新自打包配方（失败即中止，不自动提交推送）；`system.autoUpgrade` 每周拉取 TUNA `nixpkgs` 镜像重建系统（不自动重启） |
 
-GitHub-backed inputs use the official `github:owner/repository` flake
-references. The main `nixpkgs` input is fetched from TUNA's git mirror
-(`git+https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git?ref=nixos-26.05`)
-because github.com is unreachable from this network; a git mirror keeps the
-same commit/narHash semantics as the official repo (do not use channel tarball
-mirrors for this input — they can be re-packed and fail narHash verification).
-Other inputs stay pinned in `flake.lock` and are only re-fetched when you run
-`nix flake update <name>` manually.
+---
 
-Lix is enabled with `nix.package = pkgs.lix`, so it is fetched from nixpkgs and
-does not need a separate `git.lix.systems` flake input.
+## Flake 输入说明
 
-## Host Outputs
+| Input | 用途与来源说明 |
+| --- | --- |
+| `nixpkgs` | 主软件源，指向 TUNA Git 镜像 `nixos-26.05` 分支（保留完整 git 语义与 `narHash`，切勿换用会被重打包的 channel tarball） |
+| `nixpkgs-unstable` | 补充不稳定分支个别桌面应用（如 `chatgpt` Linux 预览版），通过 `codeload.github.com` 固定 commit tarball |
+| `home-manager` | Home Manager `26.05`（`follows = "nixpkgs"`） |
+| `nix-flatpak` | 声明式 Flatpak 仓库与包管理 |
+| `nixos-hardware` | 官方硬件 profile 集合（ThinkPad 系列、通用 Intel/PC/SSD） |
+| `vscode-server` | `nixos-vscode-server` Home Manager 模块（`enableFHS` 支持原生扩展） |
+| `noctalia` | Noctalia Shell NixOS 模块（当前暂在 `workstation.nix` 注释停用） |
+| `nixvim` | 基于 Flake 的 Neovim 配置框架 |
+| `nixpkgs-esp` / `nixpkgs-esp-dev` | ESP-IDF 独立 25.11 依赖源（因 ESP-IDF 依赖 26.05 已移除的 `python310`） |
+| `flake-parts` / `nixpkgs-lib` / `systems` / `flake-utils` | 传递依赖锁定 |
 
-| Flake output | Desktop/session | Hardware profile | Storage notes |
-| --- | --- | --- | --- |
-| `niri-default` | KDE Plasma 6 + Niri + Noctalia through shared SDDM | none | default layout, root `/dev/sda1` |
-| `desktop-default` | KDE Plasma 6 + Niri + Noctalia through shared SDDM | `common-pc`, `common-pc-ssd` | Desktop PC layout, root `/dev/nvme0n1p2` |
-| `x270` | KDE Plasma 6 + Niri + Noctalia through shared SDDM | `lenovo-thinkpad-x270` | root `/dev/sda2` |
-| `x230` | KDE Plasma 6 + Niri + Noctalia through shared SDDM | `lenovo-thinkpad-x230` | legacy GRUB on `/dev/sdb`; root and swap mounted by UUID so the NTFS disk labeled `系统` is not touched |
-| `p14s` | KDE Plasma 6 + Niri + Noctalia through shared SDDM | `lenovo-thinkpad-p14s-intel-gen5` | UEFI layout: ESP `/dev/sda1` mounted at `/boot`, root `/dev/sda2`, swap `/dev/sda3`; WinBoat state is managed by the WinBoat app; fingerprint reader enabled via `fprintd`; WayDroid runtime enabled |
-| `xiaomi-book-air13` | KDE Plasma 6 + Niri + Noctalia through shared SDDM | `common-cpu-intel`, `common-pc-laptop`, `common-pc-ssd` (no Xiaomi Book profile in nixos-hardware) | UEFI; AX211 Wi-Fi/Bluetooth, ALC256 audio firmware, Thunderbolt authorization, Koga touch/pen, Intel ISH/IIO rotation; Goodix `27c6:5812` fingerprint is not supported by upstream libfprint; WayDroid runtime enabled (declarative GAPPS images) |
+> 网络说明：除 `nixpkgs` 走 TUNA Git 镜像直连外，其余 GitHub 输入在 [flake.nix](flake.nix) 中均锁定至 `codeload.github.com` 特定 commit tarball，避免 `github.com` 302 跳转在代理环境下不稳定；仅在执行 `nix flake update <name>` 时按需更新。
 
-Hardware-specific disk choices stay inside each host directory. Bootloader selection is explicit: import `hosts/common/boot/legacy.nix` for BIOS/MBR machines, or `hosts/common/boot/uefi.nix` for UEFI machines.
+---
 
-## Directory Map
+## 开发与嵌入式环境
+
+重型语言工具链与嵌入式烧录/交叉编译 SDK **不进入全局系统闭包**，统一按 Flake `devShell` 按需加载（已集成 `direnv` + `nix-direnv`）：
+
+### 编程语言开发环境
+
+```bash
+nix develop            # 默认 C / C++ 环境（等价于 .#c / .#cpp / .#c-cpp，含 clangd / cmake / pthread / libmodbus / paho-mqtt）
+nix develop .#rust     # Rust 工具链
+nix develop .#python   # Python 工具链
+nix develop .#node     # Node.js 工具链
+nix develop .#go       # Go 工具链
+nix develop .#java     # Java 工具链
+nix develop .#dotnet   # .NET 工具链
+nix develop .#lua      # Lua + C 工具链（供 LuatOS 脚本与原生模块）
+```
+
+### 嵌入式 MCU / SoC 开发环境
+
+```bash
+nix develop .#stm        # STM32（gcc-arm-none-eabi / openocd / stm32flash 等）
+nix develop .#esp        # ESP32 全系列（基于 25.11 nixpkgs-esp-dev，含 idf.py / esptool / espflash / platformio）
+nix develop .#nordic     # Nordic nRF 工具链（已接受 SEGGER J-Link 许可）
+nix develop .#segger     # SEGGER J-Link 调试工具
+nix develop .#luatos     # 合宙 LuatOS（Air101 / Air103 / ESP32C3 / Air32F103 等）
+nix develop .#jieli      # 杰理 AC69 / AC79 蓝牙音频 SoC（需配套 /opt/jieli SDK）
+nix develop .#arm32      # ARM32 Linux SoC / i.MX6ULL 交叉编译环境
+nix develop .#arm64      # ARM64 Linux SoC 交叉编译环境
+nix develop .#allwinner  # 全志平台交叉编译与刷机工具
+nix develop .#rockchip   # 瑞芯微平台交叉编译与刷机工具
+```
+
+> [!TIP]
+> 在项目 `.envrc` 中写入 `use flake <仓库路径>#esp`（或 `#c`），Home Manager 已集成的 `direnv` 会自动为终端与 VS Code `clangd` 注入完整环境变量。如需一次性带环境启动 IDE，可执行 `nix develop .#c --command code .`。由于 Keil MDK/C51 安装程序在 Wine 下存在兼容阻塞，仓库故意不打包 Keil，51 单片机推荐使用 `sdcc` + `stcflash`，STM32 使用 `.#arm32` + CMake/Makefile。
+
+---
+
+## 仓库目录结构
 
 ```text
 .
-|-- flake.nix
-|-- flake.lock
-|-- configuration.nix
-|-- hosts/
-|   |-- common/
-|   |   |-- boot/
-|   |   |   |-- legacy.nix
-|   |   |   `-- uefi.nix
-|   |   `-- hardware-configuration.nix
-|   |-- Laptop/
-|   |   |-- ThinkPad-P14s/
-|   |   |-- ThinkPad-x230i/
-|   |   |-- ThinkPad-x270/
-|   |   `-- Xiaomi-Book-Air13/
-|   `-- Dektop/
-|       |-- niri-default/
-|       `-- desktop-default/
-|-- modules/
-|   |-- system/
-|   |   |-- desktop/
-|   |   |   |-- workstation.nix
-|   |   |   |-- kde.nix
-|   |   |   |-- niri.nix
-|   |   |   `-- noctalia.nix
-|   |   `-- services/
-|   |       |-- dbus.nix
-|   |       |-- input-method.nix
-|   |       |-- sddm.nix
-|   |       |-- auto-update.nix
-|   |       |-- flatpak.nix
-|   |       |-- winboat.nix
-|   |       |-- fprintd.nix
-|   |       `-- waydroid.nix
-|   `-- home/
-|       |-- accounts/
-|       |-- config-files/
-|       `-- programs/
-|-- packages/
-|   |-- system/
-|   |   |-- apps.nix
-|   |   |-- base.nix
-|   |   `-- development.nix
-|   |-- home/
-|   `-- custom/
-|       |-- update.sh       # check/bump 上游版本（--bump --all --verify）
-|       |-- winapps/       # Windows apps packaged with Wine
-|       |-- dist/          # packages extracted from distro binaries (.deb, and .rpm/.aur later)
-|       |-- binary/        # official prebuilt binary tarballs
-|       `-- source/        # custom builds from source / npm / plugins
-|-- dotfiles/
-|   |-- edge/           # Edge 书签基线（edge-export/import-bookmarks）
-|   |-- kde/
-|   |-- noctalia/       # 声明源 settings.toml + wallpapers/
-|   `-- niri/
-|-- dev_toolchains/
-|   |-- libs/
-|   |-- compilers/
-|   `-- embedded/
-|-- shells/                 # runtime helpers: dev shells / WayDroid / packet-tracer-fetch.py
-|-- wiki/
-|   |-- Dev-Embedded-Toolchains.md
-|   |-- Dev-Programming-Toolchains.md
-|   `-- Host-Switching.md
-`-- TODO.md
+├── flake.nix                   # Flake 入口：输入锁定、主机输出、devShells、customPackages
+├── flake.lock                  # 锁定文件
+├── configuration.nix           # 全机共享系统基础配置（Nix/Lix、字体、音频、语言、autoUpgrade 等）
+├── hosts/
+│   ├── common/
+│   │   ├── boot/{legacy,uefi}.nix        # GRUB (BIOS) / systemd-boot (UEFI) 显式选择
+│   │   └── hardware-configuration.nix    # 通用基础内核模块与配置保留策略
+│   ├── Dektop/
+│   │   ├── NEC-M720q/                    # ✨ NEC PC-MKL31CZG3 (M720q) 主机配置
+│   │   ├── desktop-default/              # 通用台式机 (UEFI)
+│   │   └── niri-default/                 # 通用台式机 (Legacy BIOS)
+│   └── Laptop/
+│       ├── ThinkPad-P14s/                # ThinkPad P14s Gen5 + nvidia.nix
+│       ├── ThinkPad-x230i/               # ThinkPad X230i (Legacy + UUID)
+│       ├── ThinkPad-x270/                # ThinkPad X270
+│       └── Xiaomi-Book-Air13/            # 小米 Book Air 13 (GNOME + Niri)
+├── modules/
+│   ├── system/
+│   │   ├── desktop/                      # workstation.nix、kde.nix、gnome.nix、niri.nix、noctalia.nix
+│   │   ├── hardware/                     # nec-m720q.nix、xiaomi-book-air13(-perf).nix、thinkpad(-legacy).nix
+│   │   └── services/                     # dbus、edge、input-method、linyaps、mysql、sddm、flatpak、winboat、waydroid、fprintd、custom-update-rebuild
+│   └── home/
+│       ├── accounts/                     # Git 身份配置
+│       ├── programs/                     # nixvim、starship、wezterm/btop/yakuake、fastfetch、edge、thunderbird、vscode-server、antigravity-backend 等
+│       └── config-files/                 # fcitx5、fonts、kde、libreoffice、niri、noctalia、qtcreator、user-dirs、wezterm
+├── packages/
+│   ├── system/                           # base.nix、apps.nix、development.nix、flatpak/{daily,dev,office}.nix
+│   ├── home/                             # apps.nix（用户级 GUI/自打包应用）
+│   └── custom/                           # 自打包定义（dist/、binary/、source/、winapps/、update.sh、update.py）
+├── dotfiles/                             # edge/、kde/、niri/、noctalia/、wezterm/
+├── dev_toolchains/                       # compilers/、embedded/、libs/
+├── shells/                               # 辅助脚本（waydroid-init.sh、jieli-*.sh、luatos-hook.sh、packet-tracer-fetch.py）
+├── wallpaper/                            # 桌面与登录壁纸素材
+├── skills/                               # 仓库内 Agent 维护技能（nixos-maintenance）
+├── wiki/                                 # 专题经验与研究文档
+└── TODO.md                               # 待办事项与待验证清单
 ```
 
-## Structure Rules
+---
 
-The repo is split by the work you usually do:
+## 进阶说明与专题参考
 
-- Install or remove global system packages: edit `packages/system/*.nix`.
-- Install or remove user apps: edit `packages/home/apps.nix`.
-- Change system services, desktop enablement, input method, Flatpak, or SDDM: edit `modules/system/`.
-- Change Home Manager config, editor config, VS Code Server, or dotfile links: edit `modules/home/`.
-- Change real dotfile payloads: edit `dotfiles/`.
-- Add tools or libraries to a programming development environment: edit `dev_toolchains/libs/compiler-packages.nix`.
-- Add tools to an embedded MCU/SoC environment: edit `dev_toolchains/libs/embedded-packages.nix`.
-- Change a host machine's disks, boot mode, or hardware profile: edit `hosts/<host>/default.nix` and `hosts/<host>/hardware-configuration.nix`.
+<details>
+<summary>1. 中文输入法架构（Fcitx5 + Rime）与排障</summary>
 
-The important rule is: root-level folders are real daily entrypoints. There is no root-level `profiles/`, and desktop-specific packages are kept with the matching desktop module in `modules/system/desktop/`.
+所有系统级输入法配置集中于 [modules/system/services/input-method.nix](modules/system/services/input-method.nix)，GNOME 专属扩展位于 [modules/system/desktop/gnome.nix](modules/system/desktop/gnome.nix)，快捷键习惯位于 [modules/home/config-files/fcitx5.nix](modules/home/config-files/fcitx5.nix)：
 
-## System Layers
+- **框架与插件**：`i18n.inputMethod` 启用 `fcitx5`，搭配 `fcitx5-rime` 与 `qt6Packages.fcitx5-chinese-addons`（Plasma 6 / GNOME 下必须使用 Qt6 变体才能正确加载拼音引擎与候选界面）。前端同时安装 `fcitx5-gtk`、`qt6Packages.fcitx5-qt` 与 `qt6Packages.fcitx5-configtool`。
+- **环境变量双写**：`GTK_IM_MODULE`、`QT_IM_MODULE`、`XMODIFIERS`、`SDL_IM_MODULE`、`GLFW_IM_MODULE` 同时写入 `environment.sessionVariables` 与 `/etc/environment.d/90-fcitx5.conf`，确保 Wayland 下由 `systemd --user` 拉起的应用也能读到输入法环境变量。
+- **不自建 systemd 用户单元**：避免与 KDE KWin Wayland（`InputMethod`）或 GNOME autostart 抢占 `org.fcitx.Fcitx5` DBus 名称。
+- **GNOME 候选窗**：需启用 `kimpanel@kde.org`（系统 GSettings + 用户 dconf 双重固化），配合 `appindicator` 显示托盘图标。
+- **Windows 习惯按键**：支持单按 `Shift` / `Ctrl+Space` 切换中英文，`Ctrl+Shift` 轮换输入法，`Super+V` 呼出剪贴板历史；Rime 词库与方案保存在 `~/.local/share/fcitx5/rime/`，修改后执行 `fcitx5-remote -r` 即刻生效；遇到单应用无法输入时优先运行 `fcitx5-diagnose` 检查。
 
-### Base System
+</details>
 
-`configuration.nix` contains the shared base system:
+<details>
+<summary>2. Dotfiles 同步策略、Nixvim 与 Home Manager 说明</summary>
 
-- Nix flakes and substituters
-- hostname `nixos`
-- NetworkManager
-- Chinese locale and Shanghai timezone
-- CUPS
-- PipeWire
-- user `ziyun`
-- Firefox
-- unfree packages
-- OpenSSH
-- `system.stateVersion = "26.05"`
+- **直链热更新（`mkOutOfStoreSymlink`）**：`dotfiles/niri/config.kdl`、`dotfiles/wezterm/wezterm.lua` 直接软链到 `~/.config`，修改仓库文件立即生效，无需 rebuild。
+- **Activation 覆盖/增量合并（防原子替换冲突）**：
+  - **KDE**（[kde.nix](modules/home/config-files/kde.nix)）、**btop**（[terminal.nix](modules/home/programs/terminal.nix)）：采用 activation 写入，避免程序保存配置时的“临时文件 + 重命名”破坏软链并导致下次 switch 报错。
+  - **Noctalia**（[noctalia.nix](modules/home/config-files/noctalia.nix)）：采用 activation 拷贝 `settings.toml` 与壁纸到 `~/.local/state/noctalia/` 及 `~/Pictures/Wallpapers/`，确保面板可写。
+  - **LibreOffice / Qt Creator**（[libreoffice.nix](modules/home/config-files/libreoffice.nix)、[qtcreator.nix](modules/home/config-files/qtcreator.nix)）：按键值增量合并，保留运行期状态（如最近打开文件）。
+  - **Edge 书签**：运行 `edge-export-bookmarks` / `edge-import-bookmarks` 同步（执行前需先退出 Edge/PWA）。
+  - **Antigravity 后端**：[antigravity-backend.nix](modules/home/programs/antigravity-backend.nix) 自动部署已 patchelf 的 `agy` 可写副本，并为 IDE 注入读取 GNOME 系统代理的 wrapper。
+- **Nixvim 快捷键**：默认编辑器设为 `nvim`（带 `vi`/`vim` 别名），`Space` 为 Leader 键，内置 Treesitter、Telescope（`<leader>ff` 找文件、`<leader>fg` 全文检索）、Lualine、Which-key 与 Yazi（`<leader>e`）。
 
-System packages now live in `packages/system/base.nix`, `packages/system/apps.nix`, and `packages/system/development.nix`.
+</details>
 
-### Services
+<details>
+<summary>3. 自定义打包（packages/custom）、WebApps、WinBoat、WayDroid 与 WinApps</summary>
 
-`modules/system/services/default.nix` imports:
+- **自打包结构**：`packages/custom/` 下分 `dist/`（`.deb`/上游发行包解包，如 `trae-code`、`codebuddy`、`qwen`、`qoder`、`flex-movie`、`cc-switch`、`cisco-packet-tracer`、`webapps`）、`binary/`（`qoder-cli`、`qoder-wake`）、`source/`（`deepseek-harness`、`antigravity-backend`、`misans`、`windows-office-fonts`、`yakuake-skins`、`luatos-tools`、`plasmoid-onlyrics`）及 `winapps/`（Wine 打包的 `feiq` 飞秋、`redspider-student` 红蜘蛛学生端、`luatools`）。
+- **Edge PWA 桌面应用**：[webapps](packages/custom/dist/webapps/default.nix) 将豆包、千问、DeepSeek、抖音、快手、哔哩哔哩以 Edge `--app` 模式封装为独立窗口类与桌面入口，共享主 Edge 登录态且任务栏图标独立。
+- **WinBoat（Windows 容器）**：由 [winboat.nix](modules/system/services/winboat.nix) 启用 Docker 与 KVM/libvirt（并将 `ziyun` 加入 `docker`/`kvm`/`libvirtd` 组），通过 overlay 清除从 Electron IDE 派生终端时泄漏的环境变量，Windows 虚拟机磁盘与容器由 WinBoat GUI 管理（注意备份 `~/.winboat` 与 Docker 卷）。
+- **WayDroid（全声明式 GAPPS）**：由 [waydroid.nix](modules/system/services/waydroid.nix) 从清华 `archlinuxcn` 镜像预取 GAPPS 镜像并注入 `/usr/share/waydroid-extra/images/`，开机由 `waydroid-init.service` 幂等完成初始化、`libndk`（ARM→x86 翻译）、`multi_windows=true` 桌面窗口集成及硬件 Vulkan whiteout（防止部分 ARM 应用崩溃）。日常在 Wayland 会话下运行：
 
-- `dbus.nix`: sets `services.dbus.implementation = "dbus"`
-- `input-method.nix`: Fcitx5 + Rime, frontends (`fcitx5-gtk`, `fcitx5-qt`), config tool, IM environment variables — see "Input Method (Fcitx5 + Rime)" below
-- `sddm.nix`: SDDM Astronaut theme
-- `custom-update-rebuild.nix`: optional pre-switch update wrapper, enabled on Xiaomi
+  ```bash
+  waydroid session start &
+  waydroid show-full-ui
+  ```
 
-`flatpak.nix` is imported only by host profiles that enable `nix-flatpak`.
+- **Flatpak**：通过 [flatpak.nix](modules/system/services/flatpak.nix) 接入 **USTC** Flathub 镜像，应用列表拆分为 `daily.nix`、`dev.nix`、`office.nix`；已禁用激活期自动更新（`update.onActivation = false`）。
 
-`winboat.nix` is imported by `ThinkPad-P14s` only. It enables Docker,
-KVM/libvirt, the `docker`/`kvm`/`libvirtd` user groups, and supporting CLI
-tools. It does not start a separate `dockurr/windows` container; the WinBoat GUI
-manages its own container and state.
+</details>
 
-`fprintd.nix` is imported by `ThinkPad-P14s` only. It enables `fprintd` for
-the Synaptics `06cb:00f9` fingerprint reader (supported by libfprint 1.94.10).
-PAM login integration is automatic (`fprintAuth` defaults to
-`services.fprintd.enable`): login/SDDM, KDE lock screen (`kde-fingerprint`
-service), swaylock, and sudo all accept a fingerprint, falling back to
-password. Enroll with `fprintd-enroll` and check with `fprintd-list`.
+<details>
+<summary>4. 自动更新机制与镜像维护</summary>
 
-`waydroid.nix` is imported by `ThinkPad-P14s` and `Xiaomi-Book-Air13`
-(`services.waydroid.enable = true`). It enables the WayDroid runtime
-(`virtualisation.waydroid.enable`) and provisions the GAPPS Android images
-declaratively from the Tsinghua archlinuxcn mirror (see the "WayDroid" section
-below). `shells/waydroid-init.sh` is kept only for non-Nix-managed machines.
+- **切换前更新自打包配方（`custom-update-rebuild`）**：[custom-update-rebuild.nix](modules/system/services/custom-update-rebuild.nix) 用同名 wrapper 拦截 `nixos-rebuild`，在求值前以普通用户执行 `packages/custom/update.sh --bump --all --verify`（探测上游版本、预取 SRI hash、`nix build` 验证），失败即中止 switch；不再有定时任务，也不会自动提交/推送。手动命令示例：
 
-### Input Method (Fcitx5 + Rime)
+  ```bash
+  packages/custom/update.sh                         # 检查可更新包
+  packages/custom/update.sh --bump codebuddy        # 升级单个自动探测包
+  packages/custom/update.sh --bump trae-code <ver>  # 手动指定版本号升级
+  sudo nixos-rebuild switch --flake .#<host>                       # 先更新配方再 switch
+  sudo nixos-rebuild switch --flake .#<host> --skip-custom-updates # 离线时跳过更新
+  ```
 
-All input-method configuration lives in `modules/system/services/input-method.nix`;
-the GNOME-only piece (panel extension) lives in `modules/system/desktop/gnome.nix`.
+  在主机配置中设置 `programs.custom-update-rebuild.enable = false;` 可按需关闭（目前仅 Xiaomi 主机启用）。
+- **每周系统自动升级（`system.autoUpgrade`）**：[configuration.nix](configuration.nix) 每周自动执行 `--update-input nixpkgs` 并重建系统（`allowReboot = false`，仅更新来自 TUNA Git 镜像的 `nixpkgs`，其余锁定输入保持不变）。
 
-- **Framework**: `i18n.inputMethod = { enable = true; type = "fcitx5"; }`.
-  NixOS then puts the *wrapped* `fcitx5-with-addons` binary on `PATH` and lets
-  each desktop autostart it — Plasma 6 via `kwinrc` `[Wayland] InputMethod`,
-  GNOME via the fcitx5 autostart entry. There is deliberately **no** custom
-  systemd user unit: it would race with the desktop's autostart for the
-  `org.fcitx.Fcitx5` DBus name, and bare `${pkgs.fcitx5}` has no Rime/Pinyin
-  addons, so whichever wins decides whether Chinese input works at all.
-- **Addons**: `fcitx5-rime` (Rime/中州韵 engine) and
-  `qt6Packages.fcitx5-chinese-addons`. The plain `fcitx5-chinese-addons` is
-  commented out on purpose: on Plasma 6 / GNOME 50 the Qt6 variant is the one
-  whose Pinyin engine and candidate UI actually load.
-- **Frontends** (`environment.systemPackages`): `fcitx5-gtk` (GTK 2/3/4 IM
-  module), `qt6Packages.fcitx5-qt` (Qt 5/6 IM module),
-  `qt6Packages.fcitx5-configtool` (GUI: `fcitx5-configtool`).
-- **Environment variables**: `GTK_IM_MODULE`, `QT_IM_MODULE`, `XMODIFIERS`,
-  `SDL_IM_MODULE`, `GLFW_IM_MODULE` are all set to `fcitx`. They are written
-  twice on purpose — `environment.sessionVariables` for X11/legacy sessions and
-  `environment.etc."environment.d/90-fcitx5.conf"` for the systemd user
-  instance. GUI apps started by `systemd --user` on Wayland (Plasma 6, GNOME)
-  only inherit the latter, so the `environment.d` copy is what makes input work
-  in apps launched from the dock/launcher.
-- **GNOME specifics**: fcitx5's Wayland backend cannot draw its own candidate
-  window; it needs the **Input Method Panel** extension
-  (`kimpanel@kde.org`, extensions.gnome.org/extension/261). Without it fcitx5
-  posts the notification "推荐安装输入法面板这个 GNOME Shell 扩展" and only
-  commits text without a candidate list. `gnome.nix` installs
-  `gnomeExtensions.kimpanel` and enables the uuid in both the system GSettings
-  override and the user's dconf (the user value wins once GNOME Tweaks has
-  touched the key, so both copies must agree). The panel's tray icon comes from
-  `gnomeExtensions.appindicator`. GNOME's own IBus still runs in the background;
-  it is harmless and does not need to be disabled.
-- **Rime data**: schemas and user dictionaries are *not* managed by Nix — they
-  live in `~/.local/share/fcitx5/rime/` (deployed on first start), so editing
-  `default.custom.yaml` / installing `rime-*` schemas needs no rebuild. Pick the
-  schema in `fcitx5-configtool` (输入法 → Rime) or switch on the fly with the
-  schema hotkey.
-- **Everyday use / debugging**: `Ctrl+Space` toggles, `Ctrl+Shift` cycles
-  between engines; `fcitx5-remote -r` reloads config after edits;
-  `fcitx5-diagnose` prints a full report (addons found, IM modules, DBus name
-  owner, XIM, Wayland `text-input` support) — check it first when a single app
-  refuses to accept Chinese input.
+  ```bash
+  sudo systemctl start nixos-upgrade.service
+  journalctl -u nixos-upgrade
+  ```
 
-### Desktop Modules
+- **手动更新单个输入**：
 
-Desktop enablement lives in `modules/system/desktop/*.nix`. Every host imports
-the shared `workstation.nix` entrypoint:
+  ```bash
+  nix flake update nixpkgs        # 直连 TUNA Git 镜像
+  nix flake update home-manager   # 需确保当前网络可访问 codeload.github.com
+  ```
 
-- `workstation.nix` — common KDE + Niri + Noctalia session stack
-- `kde.nix` — X server, SDDM, Plasma 6, KDE apps, icon/cursor/theme resources
-- `niri.nix` — Wayland compositor, portals, graphics support, Niri helper tools
-- `noctalia.nix` — Noctalia module settings
+</details>
 
-Host modules do not select these pieces independently. This keeps Plasma/Niri
-packages, SDDM sessions, and the Home Manager dotfiles identical everywhere.
+---
 
-There is intentionally no second desktop package layer now. If a package only makes sense for KDE, edit `modules/system/desktop/kde.nix`; if it should be installed everywhere, edit `packages/system/apps.nix` or `packages/system/development.nix`.
-
-### ThinkPad Tools
-
-ThinkPad-specific system packages (`tpacpi-bat`, `hdapsd`) and hardware tuning
-(keyboard backlight, touchpad, thermald) all live in
-`modules/system/hardware/thinkpad.nix`. Legacy-only tuning is in
-`modules/system/hardware/thinkpad-legacy.nix`. There is no `packages/system/hardware/`
-any more — system packages are merged together with the hardware module to keep
-single source of truth for ThinkPad setup.
-
-## Home Manager
-
-Home Manager is wired in `flake.nix` and imports `modules/home/default.nix`, `packages/home`, nixvim's Home Manager module, and VS Code Server.
-
-`modules/home` keeps configuration only:
-
-- Git username/email
-- nixvim
-- VS Code Server
-- Starship prompt (Catppuccin Powerline) — `programs/starship.nix`
-- Terminal beautification — `programs/terminal.nix` (btop Catppuccin theme, Yakuake default skin)
-- fastfetch system info banner — `programs/fastfetch.nix`
-- Edge bookmarks sync + http/https default handler — `programs/edge.nix`
-- config file links for repository-managed dotfiles
-
-`packages/home/default.nix` keeps the user package list:
-
-- `honeyfetch`
-- `spotify`
-- `winboat`
-- `clash-verge-rev`
-- `obsidian`
-- `koodo-reader`
-- `qq`
-- `microsoft-edge`
-- `eudic`
-- `libreoffice`
-- `wine`
-
-## Dotfiles
-
-Real dotfiles live in `dotfiles/`:
-
-```text
-dotfiles/
-|-- edge/           # Edge 书签基线（配合 edge-export/import-bookmarks）
-|-- kde/
-|   `-- config/
-|-- noctalia/
-|   |-- settings.toml        # Noctalia 声明源
-|   `-- wallpapers/          # 壁纸库（部署到 ~/Pictures/Wallpapers）
-`-- niri/
-```
-
-`modules/home/config-files/*.nix` hot-links those files into their XDG
-paths using Home Manager's `config.lib.file.mkOutOfStoreSymlink`: the
-managed files are symlinked **directly to this repository** (not copied
-into the Nix store), so editing `dotfiles/...` takes effect immediately —
-no rebuild needed. The repo is the single source of truth.
-
-Caveats:
-
-- KDE apps save config atomically (temp file + rename), which replaces the
-  symlink with a regular file. After changing a setting inside a KDE app,
-  the link is broken; restore it with `home-manager switch` (your manual
-  changes are kept as `*.hm-backup`), or copy the file back into the repo
-  first if you want to keep the new values.
-- Text editors that write in place (VS Code, vim, nano) keep the symlink
-  intact.
-- Noctalia is the exception: `config-files/noctalia.nix` uses an activation
-  script that **copies** `settings.toml` + wallpapers to `~/.local/state/noctalia/`
-  and `~/Pictures/Wallpapers/` on every switch instead of symlinking —
-  Noctalia must be able to write its settings file, and a nix store symlink
-  is read-only (which made wallpaper/theme panels appear empty).
-
-## Nixvim
-
-`modules/home/programs/nixvim.nix` enables flake-based nixvim.
-
-Current behavior:
-
-- `nvim` is the default editor
-- `vi` and `vim` aliases are enabled
-- Catppuccin Mocha colorscheme
-- line numbers and relative numbers
-- 2-space indentation
-- true color
-- sign column always visible
-- leader key is Space
-- wl-copy clipboard provider
-
-Plugins:
-
-- Treesitter
-- Telescope
-- Lualine
-- Which-key
-- Web devicons
-- Yazi
-
-Keymaps:
-
-| Key | Action |
-| --- | --- |
-| `<leader>ff` | Telescope find files |
-| `<leader>fg` | Telescope live grep |
-| `<leader>e` | Open Yazi |
-
-## Package Layers
-
-Global system packages:
-
-- `packages/system/base.nix`
-- `packages/system/apps.nix`
-- `packages/system/development.nix`
-
-User packages:
-
-- `packages/home/apps.nix`
-
-Local derivations:
-
-- `packages/custom/dist/trae-code/default.nix`
-- `packages/custom/dist/webapps/default.nix` — 浏览器原生 PWA 桌面应用（Edge `--app` 模式，与主 Edge 共享 profile 登录态；每个 PWA 使用独立窗口类，任务栏图标与 Edge 分离）：豆包、千问、DeepSeek、抖音、快手、哔哩哔哩
-- `packages/custom/dist/{codebuddy,qwen,flex-movie,cc-switch,qoder}/default.nix`
-- `packages/custom/winapps` — Wine 打包的 Windows 应用
-
-## Embedded Development
-
-Embedded packages are not installed globally. Use devShells for vendor SDKs, flashing tools, serial tools, and cross toolchains:
-
-- STM: `nix develop .#stm`
-- Espressif: `nix develop .#esp`
-- Nordic: `nix develop .#nordic`
-- SEGGER: `nix develop .#segger`
-- LuatOS (合宙): `nix develop .#luatos`
-- ARM32 Linux SoC/i.MX6ULL: `nix develop .#arm32`
-- ARM64 Linux SoC: `nix develop .#arm64`
-- Allwinner: `nix develop .#allwinner`
-- Rockchip: `nix develop .#rockchip`
-
-This keeps `nixos-rebuild` small and avoids one vendor package, such as an old Nordic/J-Link Qt4 dependency path, from breaking the whole system build.
-
-## Dev Toolchains
-
-Flake dev shells are split by purpose:
-
-- `dev_toolchains/compilers/`: common programming environments for project work.
-- `dev_toolchains/embedded/`: MCU/vendor/SoC environments for flashing, debugging, SDK tools, and cross compilation.
-- `dev_toolchains/libs/`: shared helpers and reusable package groups.
-
-Common programming shells:
-
-```bash
-nix develop
-nix develop .#c
-nix develop .#cpp
-nix develop .#c-cpp
-nix develop .#rust
-nix develop .#python
-nix develop .#node
-nix develop .#go
-nix develop .#java
-nix develop .#dotnet
-```
-
-Embedded shells:
-
-```bash
-nix develop .#stm
-nix develop .#esp
-nix develop .#nordic
-nix develop .#segger
-nix develop .#arm32
-nix develop .#arm64
-nix develop .#allwinner
-nix develop .#rockchip
-```
-
-`devShells.default`, `.#c`, `.#cpp`, and `.#c-cpp` point to the same C/C++ shell, so plain `nix develop` is useful for clangd/pthread/libmodbus/Paho MQTT C/CMake projects.
-
-### ESP-IDF (VSCode + idf.py)
-
-The Espressif VSCode extension is only officially supported on Debian/Ubuntu
-(it downloads its own Python env and toolchain into `~/.espressif`). On NixOS,
-the unified `esp` shell provides the complete ESP-IDF framework plus toolchains
-for all ESP32 targets (from
-[mirrexagon/nixpkgs-esp-dev](https://github.com/mirrexagon/nixpkgs-esp-dev)),
-merged with the flashing/serial tools (`esptool`, `espflash`, `platformio`,
-`openocd`, serial tools).
-
-```bash
-nix develop .#esp
-```
-
-Inside the shell, `idf.py` is ready:
-
-```bash
-idf.py set-target esp32s3
-idf.py build
-idf.py -p /dev/ttyACM0 flash monitor
-```
-
-For VSCode: put `use flake <path-to-this-repo>#esp` in the project's
-`.envrc` (direnv is already enabled), open the project in Code, and run
-`idf.py` from the integrated terminal. `idf.py` generates
-`compile_commands.json`, so clangd works too. Do not use the Espressif
-extension's setup wizard on NixOS.
-
-Note: esp-dev is built against nixpkgs 25.11 (it needs `python310`, which
-26.05 dropped), so the shell uses a separate `nixpkgs-esp` input.
-
-Home Manager enables `direnv` with `nix-direnv`, so VS Code can load a project's `.envrc` and expose the devShell environment to clangd.
-
-For one-off VS Code sessions, start Code inside the shell instead of after it exits:
-
-```bash
-nix develop .#c --command code .
-```
-
-Details are in [wiki/Dev-Programming-Toolchains.md](wiki/Dev-Programming-Toolchains.md) and [wiki/Dev-Embedded-Toolchains.md](wiki/Dev-Embedded-Toolchains.md).
-
-## Flatpak
-
-Flatpak is split in two places:
-
-```text
-modules/system/services/flatpak.nix      # 启用服务 + 仓库 + 更新策略
-packages/system/flatpak/                 # 应用清单（daily/dev/office 按用途分类）
-```
-
-Current remote:
-
-```text
-https://mirror.sjtu.edu.cn/flathub/flathub.flatpakrepo
-```
-
-Current packages:
-
-- `org.torproject.torbrowser-launcher`
-
-Flatpak updates are not run automatically during every system activation:
-
-```nix
-services.flatpak.update.onActivation = false;
-```
-
-GUI helpers installed by the system:
-
-- Warehouse
-- GNOME Software
-- KDE Discover
-- KDE Flatpak KCM
-
-## WinBoat Windows VM
-
-`ThinkPad-P14s` imports:
-
-```text
-modules/system/services/winboat.nix
-```
-
-During rebuild, Nix enables Docker and KVM/libvirt and installs the CLI tools
-WinBoat needs. It intentionally does not install `/etc/winboat/compose.yml` or
-start a separate WinBoat backend service, because the WinBoat GUI creates and manages
-its own Docker container.
-
-If an older revision of this repository already started the removed backend,
-clean it once after switching to the new configuration:
-
-```bash
-sudo systemctl stop winboat-windows.service 2>/dev/null || true
-sudo systemctl disable winboat-windows.service 2>/dev/null || true
-sudo docker rm -f winboat-windows 2>/dev/null || true
-sudo rm -f /etc/winboat/compose.yml
-sudo rmdir /etc/winboat 2>/dev/null || true
-```
-
-Do not remove `/var/lib/winboat` unless you have separately backed up the
-Windows disk and explicitly intend to delete it.
-
-Then restart WinBoat from the desktop launcher and inspect the app-managed
-container if it still fails:
-
-```bash
-docker logs WinBoat
-ls -la ~/.winboat
-```
-
-Backup these paths:
-
-- this git repository, especially `flake.lock`
-- `~/.winboat`
-- Docker volumes/containers created by WinBoat
-- important data inside Windows itself
-
-The Docker image can be pulled again. The installed Windows disk, UEFI/NVRAM
-state, and installation progress are app-managed state, so do not rely on
-`docker save` alone as a Windows backup.
-
-## WayDroid
-
-`services.waydroid.enable = true` (declared in `modules/system/services/waydroid.nix`)
-is enabled on `ThinkPad-P14s` and `Xiaomi-Book-Air13`. It turns on the WayDroid
-runtime (`virtualisation.waydroid.enable`). The default nixpkgs kernel already
-ships the required `ANDROID_BINDER_IPC`, `ANDROID_BINDERFS`, `MEMFD_CREATE`,
-and PSI support, so no custom kernel is needed.
-
-### 全声明式镜像（GAPPS）
-
-The Android images are provisioned **declaratively** — no manual download:
-
-- `waydroid.nix` `fetchurl`s the `waydroid-image-gapps` package from the
-  Tsinghua archlinuxcn mirror (`waydroid-image-gapps-20.0_20260403`
-  = official `lineage-20.0-20260403-GAPPS`), with a pinned sha256.
-- A derivation extracts `system.img` + `vendor.img` into the Nix store.
-- `systemd.tmpfiles` symlinks them into the **preinstalled images path**
-  `/usr/share/waydroid-extra/images/` — WayDroid only treats
-  `/etc/waydroid-extra/images` and `/usr/share/waydroid-extra/images` as
-  preinstalled; symlinking into `/var/lib/waydroid/images` instead makes
-  WayDroid consider itself uninitialized and re-download via OTA.
-- A oneshot `waydroid-init.service` runs `waydroid init -s GAPPS` once at
-  boot; with preinstalled images present it skips all OTA downloads and
-  finishes locally in seconds (idempotent: re-runs are no-ops).
-
-The same init service also provisions two compatibility layers (both
-declaratively pinned, flows mirror `casualsnek/waydroid_script`):
-
-- **libndk (ARM→x86 translation)**: `fetchzip` of Google's
-  `vendor_google_proprietary_ndk_translation-prebuilt`, copied into
-  `/var/lib/waydroid/overlay/system` with `abilist`/`native-bridge` props
-  merged into `waydroid.cfg`. Without it, arm64-only APKs fail with
-  `INSTALL_FAILED_NO_MATCHING_ABIS`.
-- **Window integration**: `persist.waydroid.multi_windows=true` is injected
-  through the same `[properties]` merge, so the Android UI opens as a
-  resizable desktop window instead of a borderless fullscreen surface (KDE
-  included; wlroots compositors already float it by default).
-- **Vulkan hardware drivers disabled**: overlayfs whiteouts hide
-  `vulkan.intel/intel_hasvk/radeon/virtio.so` from the vendor overlay, so ARM
-  apps (Flutter/Impeller, games) that call `vkCreateSwapchainKHR` through the
-  translation layer fall back to GLES instead of SIGSEGVing in
-  `AHardwareBuffer_getNativeHandle`. `vulkan.lvp`/`pastel` (software) stay as
-  fallback. Whiteouts must be created **after** the last `waydroid init`
-  because init runs `remove_overlay()` which clears the `overlay_rw` upperdir.
-
-`nixos-rebuild` therefore downloads and stages the images automatically (the
-~1.5 GB image comes from a domestic mirror, so it is fast in China). To bump
-the image version, replace the `url`/`sha256` in `waydroid.nix` (compute the
-new hash with `sudo bash shells/waydroid-init.sh --prefetch-hashes`, or fetch
-the package from
-<https://mirrors.tuna.tsinghua.edu.cn/archlinuxcn/x86_64/> and run
-`nix hash file <pkg.tar.zst>`).
-
-Start inside a Wayland session (KDE Plasma 6 or Niri):
-
-```bash
-waydroid session start &   # keep running in background
-waydroid show-full-ui
-waydroid app list
-```
-
-> Note: `waydroid session start` is a long-running process; closing it stops
-> the container session. `waydroid show-full-ui` requires an active Wayland
-> desktop. The container may report `FROZEN` when idle — it unfreezes on UI
-> interaction.
-
-`shells/waydroid-init.sh` is kept for non-Nix-managed machines (manual
-download/init with `--proxy`/`--mirror`) and for hash computation
-(`--prefetch-hashes`).
-
-GApps note: logging into Google requires device certification first, otherwise
-the Play Store reports an uncertified device. See the [WayDroid Google Play
-certification FAQ](https://docs.waydro.id/faq/google-play-certification).
-
-## Windows Apps via Wine (WinApps)
-
-For Windows-only LAN software (飞秋 FeiQ, 红蜘蛛 Red Spider) that cannot use
-the WinBoat container network, `packages/custom/winapps/` packages them with
-Wine, Nix-reproducibly:
-
-```bash
-nix run .#feiq                 # 飞秋 LAN messenger (official green exe, pinned hash)
-nix run .#redspider-student    # 红蜘蛛学生端 (official InstallShield zip, silent install)
-```
-
-Both apps get KDE menu entries, use per-app Wine prefixes under
-`~/.local/share/winapps/`, and run directly on the host network (LAN UDP
-broadcast works — no container isolation). CJK fonts (`wqy-zenhei`,
-`noto-fonts-cjk-sans`) are enabled system-wide in `configuration.nix`.
-Details: `packages/custom/winapps/README.md`.
-
-## Embedded Toolchains (No Keil)
-
-Keil (MDK/C51) was evaluated under Wine but its InstallShield installer
-reliably reports "installation is occupied" inside Wine (a stub-level
-incompatibility), so Keil is intentionally **not** packaged. Use the dev
-shells instead:
-
-- **8051**: `sdcc` compiler + `stcflash` flashing (add to a devShell as needed)
-- **STM32**: `gcc-arm-none-eabi` cross toolchain via `nix develop .#arm32`,
-  CMake/Makefile projects (STM32CubeMX can export Makefiles), flashing with
-  `stm32flash` / `openocd`
-- ESP32: `nix develop .#esp` (ESP-IDF + esptool/espflash/platformio)
-
-## Rebuild
-
-From the repository root:
-
-```bash
-sudo nixos-rebuild switch --flake .#p14s
-```
-
-Safer test command:
-
-```bash
-sudo nixos-rebuild test --flake .#p14s
-```
-
-Build without switching:
-
-```bash
-nix build .#nixosConfigurations.p14s.config.system.build.toplevel
-```
-
-Useful host commands:
-
-```bash
-sudo nixos-rebuild switch --flake .#niri-default
-sudo nixos-rebuild switch --flake .#desktop-default
-sudo nixos-rebuild switch --flake .#x270
-sudo nixos-rebuild switch --flake .#x230
-sudo nixos-rebuild switch --flake .#p14s
-sudo nixos-rebuild switch --flake .#xiaomi-book-air13
-```
-
-For the Xiaomi Book Air 13, build first and then activate it temporarily:
-
-```bash
-nix build .#nixosConfigurations.xiaomi-book-air13.config.system.build.toplevel
-sudo nixos-rebuild test --flake .#xiaomi-book-air13
-```
-
-## Lix
-
-Lix is enabled directly from nixpkgs:
-
-```nix
-nix.package = pkgs.lix;
-```
-
-This avoids an extra `git.lix.systems` input. Updating Lix now follows the
-normal nixpkgs update path.
-
-## Mirrors
-
-| Component | Mirror |
-| --- | --- |
-| nixpkgs input | TUNA git mirror `https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git` (branch `nixos-26.05`) |
-| GitHub flake inputs | Official `github:owner/repository` references (pinned, re-fetched only on `nix flake update`) |
-| Lix | from nixpkgs |
-| Nix binary cache | SJTU, TUNA, USTC Nix channel stores first |
-| Official cache fallback | `https://cache.nixos.org/` |
-| Flatpak | USTC Flathub mirror |
-
-Do not pin `nixpkgs` to a channel tarball mirror. Mirrors may repack tarballs,
-which changes the `narHash` and breaks fresh installations.
-
-Temporary rebuild with explicit substituters:
-
-```bash
-sudo nixos-rebuild switch --flake .#p14s --option substituters "https://cache.nixos.org/ https://mirror.sjtu.edu.cn/nix-channels/store https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store https://mirrors.ustc.edu.cn/nix-channels/store"
-```
-
-## Custom Package Updates Before Switch
-
-Xiaomi's `nixos-rebuild switch --flake .#xiaomi-book-air13` entrypoint updates
-supported custom recipes **before evaluation**, verifies changed packages, and
-then delegates to native rebuild. Failed updates stop the switch. No automatic
-Git staging, commits, or pushes; the former daily service is removed.
-
-The reusable module is exported as `nixosModules.custom-update-rebuild`.
-The first deployment installs the wrapper; subsequent switches use it.
-For offline recovery, pass `--skip-custom-updates`. Other flake repositories,
-rollback and non-switch actions retain native behavior.
-
-```bash
-bash packages/custom/update.sh --check
-bash packages/custom/update.sh --bump --all --verify
-sudo nixos-rebuild switch --flake .#xiaomi-book-air13
-```
-
-Six packages currently participate: flex-movie, qwen, cc-switch, trae-code,
-codebuddy and qoder-cn. Standard GitHub release packages use `nix-update`;
-vendor-specific packages have dedicated probes. Other recipes remain pinned.
-See [the update guide](wiki/Package-Updates.md) for coverage, failure semantics
-and first deployment, and [the design](wiki/Rebuild-Before-Switch-Updates.md)
-for community-tool comparison and module reuse.
-
-## System Auto-Upgrade
-
-`system.autoUpgrade` is enabled in `configuration.nix` (shared by every host):
-every week it runs `nix flake update nixpkgs` + `nixos-rebuild switch` on the
-repo flake, without rebooting. Because `nixpkgs` points at TUNA's git mirror,
-the update does not need github.com. Kernel upgrades land in the bootloader
-after the switch; reboot whenever you are ready (`system.autoUpgrade.allowReboot`
-is intentionally `false`).
-
-```nix
-system.autoUpgrade = {
-  enable = true;
-  flake = "/home/ziyun/Documents/GitHub/ZiYyun-NixOSConfiguration";
-  dates = "weekly";
-  flags = [ "--update-input" "nixpkgs" ];  # update nixpkgs before building
-  allowReboot = false;
-};
-```
-
-Manual trigger and logs:
-
-```bash
-sudo systemctl start nixos-upgrade.service   # 立即执行一次
-journalctl -u nixos-upgrade                  # 查看日志
-```
-
-Only `nixpkgs` is auto-updated. Other inputs (home-manager, nixos-hardware,
-noctalia, nixvim, ...) stay at their pinned revisions and are bumped manually
-with `nix flake update <name>` — keep `flake.lock` committed after that.
-
-## Updating Packages And Modules
-
-All system packages, Home Manager modules, nixos-hardware profiles, nixvim,
-nix-flatpak, Noctalia, VS Code Server support, and Lix are pinned by
-`flake.lock`. Updating the lock file is the normal way to update all of them.
-
-Update every flake input:
-
-```bash
-nix flake update
-```
-
-> Note: because github.com is unreachable from this network, a full
-> `nix flake update` will fail on the GitHub-backed inputs. Update only
-> `nixpkgs` (fetched from TUNA) automatically via `system.autoUpgrade`, or
-> manually with the commands below; for other inputs, open your proxy and
-> update them one at a time.
-
-Update one input only (nixpkgs is fetched from TUNA, no proxy needed; the
-GitHub-backed inputs need your proxy):
-
-```bash
-nix flake update home-manager
-nix flake update nixpkgs
-nix flake update nixos-hardware
-```
-
-Build the target host before switching:
-
-```bash
-nix build .#nixosConfigurations.p14s.config.system.build.toplevel
-```
-
-Test activation without making it the boot default:
-
-```bash
-sudo nixos-rebuild test --flake .#p14s
-```
-
-Switch after the build and test are clean:
-
-```bash
-sudo nixos-rebuild switch --flake .#p14s
-```
-
-Commit the updated lock file after a successful test:
-
-```bash
-git add flake.lock
-git commit -m "update flake inputs"
-```
-
-If a mirror is temporarily unavailable, retry later or change only the affected
-input URL in `flake.nix`. Do not commit a lock update unless the target host can
-build.
-
-## Maintenance Notes
-
-- Keep hardware files host-specific.
-- Do not move disk layout or GPU quirks into common unless the same fact is true for every host.
-- Do not hide boot mode inside common hardware config; choose `hosts/common/boot/legacy.nix` or `hosts/common/boot/uefi.nix` from each host.
-- Prefer system packages for resources needed before login or by the display manager.
-- Prefer Home Manager for user preferences, dotfiles, editor config, and per-user app config.
-- Every graphical host imports `desktop/workstation.nix`, keeping KDE Plasma,
-  Niri, Noctalia, SDDM, and repository-managed desktop settings consistent.
-- KDE dotfiles may require logout/login after rebuild.
-- If KDE icons or cursors look wrong, verify both the config name and the package providing the resources.
-- If `dbus-broker` errors return during `nixos-rebuild switch`, keep using `services.dbus.implementation = "dbus"`.
-
-## TODO
-
-Tracked in [TODO.md](TODO.md):
-
-- Nixvim configuration: done
-- Yazi plugin integration: done
-
-Near-term ideas:
-
-- Continue refining KDE dotfile export/import coverage.
-- Add more nixvim programming/tooling polish.
-- Expand yazi configuration beyond the basic nixvim plugin.
-- Keep programming and embedded toolchains in devShells unless a tool is genuinely needed before login.
+<div align="center">
+  <img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/footers/gray0_ctp_on_line.svg" alt="Catppuccin Footer" />
+  <br />
+  <sub>Maintained by <a href="https://github.com/ZiYyyun">ZiYyun</a> · NixOS 26.05 + Lix + Catppuccin Mocha</sub>
+</div>
