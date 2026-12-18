@@ -121,6 +121,10 @@
         ./hosts/Dektop/desktop-default
       ];
 
+      nixosConfigurations.nec-m720q = mkSystem [
+        ./hosts/Dektop/NEC-M720q
+      ];
+
       nixosConfigurations.x270 = mkSystem [
         ./hosts/Laptop/ThinkPad-x270
       ];
