@@ -24,6 +24,10 @@
   # waydroid 全声明式，镜像放 Nix store。
   services.waydroid.enable = true;
 
+  # 宿主模块同时安装 Workstation、vmmon/vmnet 和网络/USB 服务。
+  # 不使用厂商 bundle 安装器向 /usr 或当前内核目录写文件。
+  virtualisation.vmware.host.enable = true;
+
   # 本机 switch 求值前更新自打包应用，不通过午夜定时任务提交/推送。
   programs.custom-update-rebuild = {
     enable = true;

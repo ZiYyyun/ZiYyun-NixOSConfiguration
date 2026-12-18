@@ -121,11 +121,11 @@ bash packages/custom/update.sh --bump trae-code 2.3.113839 --verify
 |---|---|
 | qwen、cc-switch | 有限超时查询 GitHub latest，再交给 `nix-update --flake --version=…` |
 | flex-movie | 官方 Tauri JSON 更新清单 |
-| trae-code | 本机 TRAE 日志中的官方 CDN 地址，也可显式版本 |
+| trae-code | 官方公开 Linux stable 清单（中国区 x64 deb），也可显式版本 |
 | codebuddy | 上游 Makefile 的完整 version/build/hash |
 | qoder-cn（兼容名字 qoder） | 固定 URL 下载 deb，读取 control 版本与真实 hash |
 
-TRAE 没有候选日志时保留当前版本并明确提示，不能声称上游无更新。
+TRAE 从官网使用的公开 API 读取下载 URL，并核对版本元数据；从 URL 读取构建号（2.3.x），营销版本（3.x）仅用于展示。下载后验证 product.json 的 tronBuildVersion、平台与架构；deb control.Version 实际是 VS Code 版本，不能用于此校验。API 失败或清单不一致会明确失败并阻止 switch，不依赖本机日志或灰度更新接口。
 Qoder 没有可靠版本清单，检查需要下载移动 URL 的 deb；不再用 HEAD 未变推断“最新”。
 `--all` 指上表，其他包会列为未自动化，保留声明版本。dsh 的 npm lock 与依赖 hash、
 厂商 CLI、Wine/静态资源需要各自的更新策略，不能仅改一个 version。

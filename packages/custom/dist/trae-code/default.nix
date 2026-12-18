@@ -54,12 +54,12 @@
 
 stdenv.mkDerivation rec {
   pname = "trae-code";
-  version = "2.3.113839";
+  version = "2.3.118797";
 
   src = fetchurl {
     # 2.3.90452 起 CDN 文件名改为 TRAE_CN-linux-x64.deb（旧名 TraeCode_CN 已 404）
-    url = "https://lf-cdn.trae.com.cn/obj/trae-com-cn/pkg/app/releases/stable/${version}/linux/TRAE_CN-linux-x64.deb";
-    hash = "sha256-hRGSkKVc6wNcwBuOp+b54lF50Yq6GD49CZ5X+db4/mg=";
+    url = "https://lf-cdn.trae.com.cn/obj/trae-com-cn/pkg/app/releases/stable/2.3.118797/linux/TRAE_CN-linux-x64.deb";
+    hash = "sha256-RodiFkL6HwN0BGqL9/TW8B6Gn8G+L6IgYT+zdsuMEMU=";
   };
 
   nativeBuildInputs = [

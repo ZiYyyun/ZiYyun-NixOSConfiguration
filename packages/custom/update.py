@@ -9,7 +9,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGES = {
@@ -21,6 +23,7 @@ PACKAGES = {
     'qoder-cn': 'dist/qoder/default.nix',
 }
 QODER_URL = 'https://ide.qoder.com.cn/qoder/release/lastest/qoder-cn_amd64.deb'
+TRAE_LATEST_URL = 'https://api.trae.com.cn/icube/api/v1/native/version/trae/cn/latest'
 
 
 def run(args, **kwargs):
@@ -48,7 +51,19 @@ def template_url(text):
 
 
 def prefetch(url):
-    data = json.loads(run(['nix', 'store', 'prefetch-file', url, '--json'], timeout=600))
+    try:
+        data = json.loads(run(['nix', 'store', 'prefetch-file', url, '--json'], timeout=600))
+    except subprocess.CalledProcessError:
+        # Some vendor CDNs reset long HTTP/2 transfers. Retry with HTTP/1.1 and
+        # resume the partial file; Nix still computes and verifies the real hash.
+        print('  Nix 下载失败，使用 HTTP/1.1 断点续传重试')
+        with tempfile.TemporaryDirectory(prefix='custom-prefetch-') as directory:
+            name = Path(urlsplit(url).path).name
+            path = Path(directory) / name
+            run(['curl', '--http1.1', '--fail', '--silent', '--show-error', '--location',
+                 '--retry', '5', '--retry-all-errors', '--connect-timeout', '15',
+                 '--max-time', '180', '--continue-at', '-', '--output', str(path), url], timeout=1200)
+            data = json.loads(run(['nix', 'store', 'prefetch-file', '--name', name, path.as_uri(), '--json'], timeout=120))
     if not re.fullmatch(r'sha256-[A-Za-z0-9+/]{43}=', data['hash']):
         raise ValueError('prefetch 返回无效 hash')
     return data
@@ -84,17 +99,55 @@ def atomic_write(path, data):
 
 
 def trae_latest():
-    directory = Path(os.environ.get('TRAE_LOG_DIR', Path.home() / '.config/Trae CN/logs'))
-    versions = set()
-    # Stream logs; never print user content. No full recursive grep output in memory.
-    for path in directory.rglob('*.log') if directory.exists() else []:
-        try:
-            with path.open(errors='replace') as stream:
-                for line in stream:
-                    versions.update(re.findall(r'releases/stable/(\d+(?:\.\d+)+)/linux/TRAE_CN-linux-x64\.deb', line))
-        except OSError:
-            continue
-    return max(versions, key=version_key) if versions else None
+    # Public endpoint used by the official download page; no local logs, login,
+    # machine ID or client-specific rollout parameters required.
+    payload = json.loads(fetch(TRAE_LATEST_URL))
+    if payload.get('success') is not True:
+        raise ValueError('TRAE 官方下载清单请求失败')
+    linux = payload['data']['manifest']['linux']
+    cn = [item for item in linux['download'] if item.get('region') == 'cn']
+    if len(cn) != 1:
+        raise ValueError('TRAE 清单缺少唯一中国区 Linux 下载项')
+    url = cn[0]['x64.deb']
+    parsed = urlsplit(url)
+    match = re.fullmatch(r'/obj/trae-com-cn/pkg/app/releases/stable/(\d+(?:\.\d+)+)/linux/TRAE_CN-linux-x64\.deb', parsed.path)
+    if parsed.scheme != 'https' or parsed.netloc != 'lf-cdn.trae.com.cn' or parsed.query or parsed.fragment or not match:
+        raise ValueError('TRAE 清单返回了非预期 stable/x64/deb 地址')
+    ver = match[1]
+    # "versions.version" is the marketing appVersion (3.x), NOT the deb build
+    # version (2.3.x). Validate its association with this exact artifact instead.
+    metadata = [item for item in linux['versions'] if item.get('region') == 'cn' and item.get('arch') == 'x64.deb']
+    if len(metadata) != 1 or metadata[0].get('url') != url:
+        raise ValueError('TRAE 下载地址与版本元数据不一致')
+    print(f'  官方 Linux stable：应用 {metadata[0]["version"]} / deb {ver}')
+    return ver, url
+
+
+def trae_deb_version(data):
+    path = data.get('storePath', data.get('path'))
+    arch = run(['dpkg-deb', '-f', path, 'Architecture'])
+    if arch != 'amd64':
+        raise ValueError(f'下载的 deb 架构错误：{arch}')
+    # deb control.Version is VS Code's version + timestamp, not TRAE's build.
+    # Read the embedded product.json without extracting or executing the package.
+    with subprocess.Popen(['dpkg-deb', '--fsys-tarfile', path], stdout=subprocess.PIPE,
+                          stderr=tempfile.TemporaryFile()) as process:
+        products = []
+        with tarfile.open(fileobj=process.stdout, mode='r|') as archive:
+            for member in archive:
+                if member.name.removeprefix('./') == 'usr/share/trae-cn/resources/app/product.json':
+                    if not member.isfile() or member.size > 1024 * 1024:
+                        raise ValueError('TRAE product.json 不是有效普通文件')
+                    products.append(json.load(archive.extractfile(member)))
+        if process.wait(timeout=120) != 0 or len(products) != 1:
+            raise ValueError('无法读取唯一 TRAE 产品元数据')
+    product = products[0]
+    if product.get('buildPlatform') != 'linux' or product.get('buildArch') != 'x64':
+        raise ValueError('TRAE 产品平台不匹配')
+    ver = product['tronBuildVersion']
+    version_key(ver)
+    print(f'  包内验证：应用 {product["appVersion"]} / 构建 {ver}')
+    return ver
 
 
 def discover(name, text, explicit=None):
@@ -112,11 +165,19 @@ def discover(name, text, explicit=None):
         return ver, QODER_URL, data['hash']
     if explicit:
         ver = explicit
+        if name == 'trae-code':
+            # The recipe may already contain an exact URL from an earlier run.
+            version_key(ver)
+            if version_key(ver) <= version_key(old):
+                return None
+            return ver, f'https://lf-cdn.trae.com.cn/obj/trae-com-cn/pkg/app/releases/stable/{ver}/linux/TRAE_CN-linux-x64.deb', None
     elif name == 'trae-code':
-        ver = trae_latest()
-        if ver is None:
-            print('  TRAE 日志没有候选版本，保留锁定版本（未证明上游已最新）')
+        ver, url = trae_latest()
+        if version_key(ver) < version_key(old):
+            raise ValueError(f'TRAE 官方清单版本回退 {old} → {ver}，拒绝声称已最新')
+        if version_key(ver) == version_key(old):
             return None
+        return ver, url, None
     elif name == 'flex-movie':
         ver = json.loads(fetch('https://flex-download.pages.dev/updates/latest.json'))['version']
     elif name == 'codebuddy':
@@ -174,8 +235,12 @@ def update_one(name, apply, explicit=None):
             print(f'  锁定 {current(text)}，候选 {ver}')
             if not apply:
                 return
-            digest = digest or prefetch(url)['hash']
-            updated = replace_recipe(text, ver, digest, url if name == 'codebuddy' else None)
+            if not digest:
+                data = prefetch(url)
+                if name == 'trae-code' and trae_deb_version(data) != ver:
+                    raise ValueError('TRAE 产品构建号与官方清单地址不一致')
+                digest = data['hash']
+            updated = replace_recipe(text, ver, digest, url if name in ('codebuddy', 'trae-code') else None)
             atomic_write(path, updated.encode())
         if path.read_bytes() == before:
             print('  配方未变化')

@@ -135,9 +135,35 @@ class UpdateTests(unittest.TestCase):
             with up.update_lock():
                 pass
 
-    def test_no_candidate_is_not_claimed_as_latest(self):
-        with patch.object(up, 'trae_latest', return_value=None):
-            self.assertIsNone(up.discover('trae-code', self.before.decode()))
+    def test_trae_official_manifest_separates_marketing_and_build_version(self):
+        url = 'https://lf-cdn.trae.com.cn/obj/trae-com-cn/pkg/app/releases/stable/2.3.118797/linux/TRAE_CN-linux-x64.deb'
+        payload = {'success': True, 'data': {'manifest': {'linux': {
+            'download': [{'region': 'cn', 'x64.deb': url}],
+            'versions': [{'region': 'cn', 'arch': 'x64.deb', 'url': url, 'version': '3.4.37'}]}}}}
+        with patch.object(up, 'fetch', return_value=json.dumps(payload)):
+            self.assertEqual(up.discover('trae-code', self.before.decode()), ('2.3.118797', url, None))
+        payload['data']['manifest']['linux']['versions'][0]['url'] = url.replace('118797', '113839')
+        with patch.object(up, 'fetch', return_value=json.dumps(payload)), self.assertRaises(ValueError):
+            up.trae_latest()
+
+    def test_trae_discovery_failure_is_failure_and_rejects_rollback(self):
+        with patch.object(up, 'fetch', return_value='{"success":false}'), self.assertRaises(ValueError):
+            up.discover('trae-code', self.before.decode())
+        with patch.object(up, 'trae_latest', return_value=('0.9.0', 'https://example.invalid')), self.assertRaises(ValueError):
+            up.discover('trae-code', self.before.decode())
+
+    def test_trae_explicit_version_after_exact_url_update(self):
+        recipe = self.before.decode().replace('https://example.invalid/${version}/app.deb',
+            'https://lf-cdn.trae.com.cn/obj/trae-com-cn/pkg/app/releases/stable/1.0.0/linux/TRAE_CN-linux-x64.deb')
+        ver, url, _ = up.discover('trae-code', recipe, '1.1.0')
+        self.assertIn('/1.1.0/linux/', url)
+
+    def test_trae_deb_metadata_mismatch_preserves_recipe(self):
+        with patch.object(up, 'discover', return_value=('1.1.0', 'https://example.invalid', None)), \
+             patch.object(up, 'prefetch', return_value={'hash': 'sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB='}), \
+             patch.object(up, 'trae_deb_version', return_value='1.0.0'), self.assertRaises(ValueError):
+            up.update_one('trae-code', True)
+        self.assertEqual(self.path.read_bytes(), self.before)
 
     def test_codebuddy_ignores_same_build_and_rejects_older_build(self):
         recipe = self.before.decode().replace('https://example.invalid/${version}/app.deb',

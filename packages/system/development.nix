@@ -2,6 +2,23 @@
 { pkgs, unstable, ... }:
 let
   deepseekHarness = pkgs.callPackage ../../packages/custom/source/deepseek-harness { };
+  # Electron 的 Linux app ID 为 ai.opencode.desktop；跟随上游 nixpkgs 的
+  # desktop ID 修复。稳定分支合入同样修复后可移除此兼容层。
+  opencodeDesktop = pkgs.symlinkJoin {
+    name = "opencode-desktop-with-desktop-id-${pkgs.opencode-desktop.version}";
+    paths = [ pkgs.opencode-desktop ];
+    postBuild = ''
+      desktop="$out/share/applications"
+      rm "$desktop/opencode-desktop.desktop"
+      cp ${pkgs.opencode-desktop}/share/applications/opencode-desktop.desktop "$desktop/ai.opencode.desktop.desktop"
+      substituteInPlace "$desktop/ai.opencode.desktop.desktop" \
+        --replace-fail 'StartupWMClass=OpenCode' 'StartupWMClass=ai.opencode.desktop'
+      # 已固定到旧 desktop ID 的 Dock 保留入口；菜单只展示新入口。
+      cp "$desktop/ai.opencode.desktop.desktop" "$desktop/opencode-desktop.desktop"
+      echo 'NoDisplay=true' >> "$desktop/opencode-desktop.desktop"
+    '';
+    meta = pkgs.opencode-desktop.meta;
+  };
 in
 {
   environment.systemPackages = with pkgs; [
@@ -25,7 +42,7 @@ in
     deepseekHarness
     claude-code-router
     antigravity
-    opencode-desktop
+    opencodeDesktop
     codex
     # OpenAI 官方 ChatGPT 桌面端（Linux 预览版）；26.05 的 pkgs.chatgpt 只有 darwin，
     # 取 unstable 里的 linux 版本。
