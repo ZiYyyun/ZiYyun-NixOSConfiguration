@@ -21,7 +21,7 @@ in
     flclash
     #vmware-workstation
 
-
+    z-library-desktop
     # Workbench 只有 8.0 分支的 GUI；8.4 LTS 提供服务端 + 客户端。
     mysql-workbench
     mysql84           # mysql、mysqldump、mysqladmin、mysqld；mysqlsh 另装 mysql-shell
