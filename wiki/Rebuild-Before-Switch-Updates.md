@@ -2,7 +2,7 @@
 
 ## 社区工具的边界
 
-- [nix-update](https://github.com/Mic92/nix-update)：直接更新 Nix 包的版本、源码与依赖哈希，支持 flake、GitHub/npm 等来源及构建验证。适合保留当前独立配方结构，本项目用于 qwen/cc-switch。
+- [nix-update](https://github.com/Mic92/nix-update)：直接更新 Nix 包的版本、源码与依赖哈希，支持 flake、GitHub/npm 等来源及构建验证。其哈希探测会走 nix 构建沙箱（无代理、无超时），大文件会卡死，故本项目仅在早期使用，现已改为宿主侧下载 + `nix store prefetch-file`。
 - [nvfetcher](https://github.com/berberman/nvfetcher)：以 TOML 描述来源，结合 nvchecker 生成 `_sources/generated.nix` 等文件。适合未来统一源码清单；迁移现有配方和特殊厂商探测成本更大。
 - [nh](https://github.com/nix-community/nh)：提供系统构建、差异展示与部署等入口；不能把更新 flake 输入视为更新任意厂商配方。
 - 本仓库锁定 nixpkgs 的 `nixos-rebuild-ng` 在求值构建之后才激活系统。因此 activation 脚本修改配方无法进入同一次构建。
@@ -20,7 +20,7 @@
     repository = "/home/user/config";
     user = "user";
     command = [ "bash" "update.sh" ];
-    runtimeInputs = with pkgs; [ bash git nix-update ];
+    runtimeInputs = with pkgs; [ bash python3 curl git glib ];
   };
 }
 ```

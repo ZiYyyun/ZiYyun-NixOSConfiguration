@@ -174,25 +174,28 @@ class UpdateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 up.discover('codebuddy', recipe)
 
-    def test_github_update_delegates_explicit_version(self):
+    def test_github_packages_prefetch_on_host_then_write_atomically(self):
         path = self.root / 'packages/custom/dist/qwen/default.nix'
         path.parent.mkdir(parents=True)
         path.write_bytes(self.before)
         subprocess.run(['git', '-C', str(self.root), 'add', '.'], check=True)
         subprocess.run(['git', '-C', str(self.root), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'qwen'], check=True)
+        digest = 'sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB='
         original = subprocess.run
-        calls = []
         def fake(args, **kwargs):
-            if args[0] == 'nix-update':
-                calls.append(args)
-                path.write_bytes(self.before.replace(b'1.0.0', b'1.1.0'))
-                return subprocess.CompletedProcess(args, 0, stdout='')
             if args[0] == 'nix':
                 return subprocess.CompletedProcess(args, 0)
             return original(args, **kwargs)
-        with patch.object(up, 'fetch', return_value='{"tag_name":"v1.1.0"}'), patch.object(up.subprocess, 'run', side_effect=fake):
+        with patch.object(up, 'fetch', return_value='{"tag_name":"v1.1.0"}'), \
+             patch.object(up, 'prefetch', return_value={'hash': digest}) as prefetch, \
+             patch.object(up.subprocess, 'run', side_effect=fake):
             up.update_one('qwen', True)
-        self.assertEqual(calls, [['nix-update', '--flake', '--version=1.1.0', 'qwen']])
+        # 下载在用户会话完成（可走系统代理），不再交给 nix-update/构建沙箱。
+        prefetch.assert_called_once_with('https://example.invalid/1.1.0/app.deb')
+        text = path.read_text()
+        self.assertIn('1.1.0', text)
+        self.assertIn(digest, text)
+        self.assertEqual(subprocess.check_output(['git', '-C', str(self.root), 'diff', '--cached']), b'')
 
 
 if __name__ == '__main__':

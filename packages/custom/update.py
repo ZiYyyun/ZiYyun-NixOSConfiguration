@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import subprocess
 import sys
 import tarfile
@@ -31,9 +32,44 @@ def run(args, **kwargs):
                           stdout=subprocess.PIPE, **kwargs).stdout.strip()
 
 
+def proxy_env():
+    """宿主侧下载用的环境：优先沿用已有代理变量，否则读 GNOME 系统代理。
+
+    nix 守护进程/构建沙箱内没有代理变量，直接下载 GitHub 大文件会挂住（0 字节、
+    无超时）；所以所有外网请求都在用户会话里由 curl 发出。
+    """
+    env = os.environ.copy()
+    if env.get('https_proxy') or env.get('HTTPS_PROXY'):
+        return env
+    try:
+        def gsetting(schema, key):
+            return run(['gsettings', 'get', schema, key]).strip().strip("'")
+
+        if gsetting('org.gnome.system.proxy', 'mode') == 'manual':
+            host = gsetting('org.gnome.system.proxy.https', 'host') or '127.0.0.1'
+            port = gsetting('org.gnome.system.proxy.https', 'port')
+            value = f'http://{host}:{port}'
+            env.setdefault('http_proxy', value)
+            env.setdefault('https_proxy', value)
+    except Exception:
+        # 经 sudo 调用时可能读不到 dconf；按本机约定回退到常见代理端口。
+        try:
+            with socket.create_connection(('127.0.0.1', 7890), timeout=2):
+                env.setdefault('http_proxy', 'http://127.0.0.1:7890')
+                env.setdefault('https_proxy', 'http://127.0.0.1:7890')
+        except OSError:
+            pass
+    return env
+
+
+# 让 nix 自带下载快速失败而不是无限等待；连接超时单位是秒。
+NIX_ENV = {**os.environ, 'NIX_CONFIG': 'connect-timeout = 15'}
+
+
 def fetch(url):
     return run(['curl', '--fail', '--silent', '--show-error', '--location',
-                '--connect-timeout', '15', '--max-time', '60', '--retry', '1', url])
+                '--connect-timeout', '15', '--max-time', '60', '--retry', '1', url],
+               env=proxy_env())
 
 
 def version_key(value):
@@ -51,19 +87,23 @@ def template_url(text):
 
 
 def prefetch(url):
-    try:
-        data = json.loads(run(['nix', 'store', 'prefetch-file', url, '--json'], timeout=600))
-    except subprocess.CalledProcessError:
-        # Some vendor CDNs reset long HTTP/2 transfers. Retry with HTTP/1.1 and
-        # resume the partial file; Nix still computes and verifies the real hash.
-        print('  Nix 下载失败，使用 HTTP/1.1 断点续传重试')
-        with tempfile.TemporaryDirectory(prefix='custom-prefetch-') as directory:
-            name = Path(urlsplit(url).path).name
-            path = Path(directory) / name
+    """在用户会话里下载后交给 nix 算 hash，避免沙箱内无线代理而挂死。"""
+    name = Path(urlsplit(url).path).name
+    with tempfile.TemporaryDirectory(prefix='custom-prefetch-') as directory:
+        path = Path(directory) / name
+        try:
             run(['curl', '--http1.1', '--fail', '--silent', '--show-error', '--location',
-                 '--retry', '5', '--retry-all-errors', '--connect-timeout', '15',
-                 '--max-time', '180', '--continue-at', '-', '--output', str(path), url], timeout=1200)
-            data = json.loads(run(['nix', 'store', 'prefetch-file', '--name', name, path.as_uri(), '--json'], timeout=120))
+                 '--retry', '3', '--retry-all-errors', '--connect-timeout', '15',
+                 '--max-time', '900', '--continue-at', '-', '--output', str(path), url],
+                timeout=960, env=proxy_env())
+            data = json.loads(run(['nix', 'store', 'prefetch-file', '--name', name,
+                                   path.as_uri(), '--json'], timeout=300, env=NIX_ENV))
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            # 用户侧也下载不了（例如未配置代理）时，退回 nix 自带下载，但受
+            # NIX_CONFIG 的连接超时限制，不会再无限卡住。
+            print('  用户侧下载失败，回退 nix prefetch')
+            data = json.loads(run(['nix', 'store', 'prefetch-file', url, '--json'],
+                                  timeout=900, env=NIX_ENV))
     if not re.fullmatch(r'sha256-[A-Za-z0-9+/]{43}=', data['hash']):
         raise ValueError('prefetch 返回无效 hash')
     return data
@@ -163,6 +203,15 @@ def discover(name, text, explicit=None):
         if version_key(ver) < version_key(old):
             raise ValueError(f'拒绝降级 {old} → {ver}')
         return ver, QODER_URL, data['hash']
+    if name in ('qwen', 'cc-switch'):
+        repo = 'youssefvdel/qwen-studio' if name == 'qwen' else 'farion1231/cc-switch'
+        ver = explicit or json.loads(fetch(f'https://api.github.com/repos/{repo}/releases/latest'))['tag_name'].removeprefix('v')
+        version_key(ver)
+        print(f'  锁定 {old}，上游 {ver}')
+        if version_key(ver) <= version_key(old):
+            return None
+        # 模板已用 ${version} 插值，只替换版本号即可得到下载地址。
+        return ver, template_url(text).replace('${version}', ver), None
     if explicit:
         ver = explicit
         if name == 'trae-code':
@@ -198,7 +247,7 @@ def discover(name, text, explicit=None):
             raise ValueError('CodeBuddy 上游 build 回退')
         return None if url == template_url(text) else (ver, url, None)
     else:
-        raise ValueError(f'{name} 使用 nix-update')
+        raise ValueError(f'{name} 不支持自动探测')
     if name == 'codebuddy':
         raise ValueError('CodeBuddy 请使用自动探测（需要完整 build/hash）')
     if version_key(ver) <= version_key(old):
@@ -215,38 +264,27 @@ def update_one(name, apply, explicit=None):
     before = path.read_bytes()
     text = before.decode()
     try:
-        if name in ('qwen', 'cc-switch'):
-            repo = 'youssefvdel/qwen-studio' if name == 'qwen' else 'farion1231/cc-switch'
-            ver = explicit or json.loads(fetch(f'https://api.github.com/repos/{repo}/releases/latest'))['tag_name'].removeprefix('v')
-            print(f'  锁定 {current(text)}，上游 {ver}')
-            if not apply or version_key(ver) <= version_key(current(text)):
-                return
-            # Probe only /latest using bounded/retried curl, then let nix-update handle
-            # the expression and hashes; no second full release-history download.
-            run(['nix-update', '--flake', '--version=' + ver, name], timeout=900)
-            if version_key(current(path.read_text())) < version_key(current(text)):
-                raise ValueError('拒绝降级')
-        else:
-            candidate = discover(name, text, explicit)
-            if candidate is None:
-                print('  保留当前配方')
-                return
-            ver, url, digest = candidate
-            print(f'  锁定 {current(text)}，候选 {ver}')
-            if not apply:
-                return
-            if not digest:
-                data = prefetch(url)
-                if name == 'trae-code' and trae_deb_version(data) != ver:
-                    raise ValueError('TRAE 产品构建号与官方清单地址不一致')
-                digest = data['hash']
-            updated = replace_recipe(text, ver, digest, url if name in ('codebuddy', 'trae-code') else None)
-            atomic_write(path, updated.encode())
+        candidate = discover(name, text, explicit)
+        if candidate is None:
+            print('  保留当前配方')
+            return
+        ver, url, digest = candidate
+        print(f'  锁定 {current(text)}，候选 {ver}')
+        if not apply:
+            return
+        if not digest:
+            data = prefetch(url)
+            if name == 'trae-code' and trae_deb_version(data) != ver:
+                raise ValueError('TRAE 产品构建号与官方清单地址不一致')
+            digest = data['hash']
+        # 只有拿到真实 hash 才一次性写入 version+hash，避免中途中断留下半写配方。
+        updated = replace_recipe(text, ver, digest, url if name in ('codebuddy', 'trae-code') else None)
+        atomic_write(path, updated.encode())
         if path.read_bytes() == before:
             print('  配方未变化')
             return
         subprocess.run(['nix', 'build', f'.#{name}', '--no-link', '--max-jobs', '2', '--cores', '2'],
-                       cwd=ROOT, check=True, timeout=1800)
+                       cwd=ROOT, check=True, timeout=1800, env=NIX_ENV)
         print('  更新并构建通过（未暂存、未提交）')
     except BaseException:
         # Restore the exact pre-run bytes, not the index or HEAD.

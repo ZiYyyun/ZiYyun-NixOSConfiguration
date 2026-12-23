@@ -34,7 +34,7 @@
     repository = "/home/ziyun/Documents/GitHub/ZiYyun-NixOSConfiguration";
     user = "ziyun";
     command = [ "bash" "packages/custom/update.sh" "--bump" "--all" "--verify" ];
-    runtimeInputs = with pkgs; [ bash python3 nix-update dpkg curl git config.nix.package ];
+    runtimeInputs = with pkgs; [ bash python3 dpkg curl git glib config.nix.package ];
   };
 
   # 不走 workstation.nix，显式补回 Steam。

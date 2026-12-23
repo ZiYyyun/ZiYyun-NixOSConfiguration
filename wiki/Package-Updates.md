@@ -119,7 +119,7 @@ bash packages/custom/update.sh --bump trae-code 2.3.113839 --verify
 
 | 包 | 探测/更新方式 |
 |---|---|
-| qwen、cc-switch | 有限超时查询 GitHub latest，再交给 `nix-update --flake --version=…` |
+| qwen、cc-switch | 查询 GitHub latest；宿主 `curl`（自动使用 GNOME 系统代理）下载后 `nix store prefetch-file` 算 hash，再原子写入 version+hash |
 | flex-movie | 官方 Tauri JSON 更新清单 |
 | trae-code | 官方公开 Linux stable 清单（中国区 x64 deb），也可显式版本 |
 | codebuddy | 上游 Makefile 的完整 version/build/hash |
