@@ -1,8 +1,5 @@
-# niri.nix：dotfiles/niri/config.kdl 直链到 ~/.config（不进 store，改完即生效）。
-{ config, lib, ... }:
-let
-  repoFile = "/home/ziyun/Documents/GitHub/ZiYyun-NixOSConfiguration/dotfiles/niri/config.kdl";
-in
+# 部署构建时的配置快照，不依赖其他主机的仓库绝对路径。
+{ ... }:
 {
-  xdg.configFile."niri/config.kdl".source = config.lib.file.mkOutOfStoreSymlink repoFile;
+  xdg.configFile."niri/config.kdl".source = ../../../dotfiles/niri/config.kdl;
 }

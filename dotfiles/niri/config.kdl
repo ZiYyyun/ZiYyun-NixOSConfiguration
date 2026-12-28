@@ -3,9 +3,8 @@
 // Start from a TTY with:
 //   niri-session
 
-spawn-at-startup "noctalia"
-spawn-at-startup "mako"
-spawn-at-startup "xwayland-satellite"
+// Noctalia 由 systemd 随 niri.service 启停，并负责通知。
+// Xwayland 由 Niri 自动按需启动，不再另起 satellite。
 
 window-rule {
     geometry-corner-radius 20

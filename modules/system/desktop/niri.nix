@@ -1,6 +1,8 @@
-# niri.nix：Niri Wayland 合成器与配套 portal/helper。
+# Niri Wayland 合成器与配套 portal/helper。
 { pkgs, ... }:
 {
+  imports = [ ./noctalia.nix ];
+
   hardware.graphics = {
     enable = true;
   };

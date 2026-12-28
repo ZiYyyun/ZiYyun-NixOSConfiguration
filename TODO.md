@@ -1,32 +1,31 @@
 # TODO
 
-- [x] Configure Neovim with nixvim.
-- [x] Add yazi plugins.
+## Niri + Noctalia
 
-## Xiaomi Book Air 13：响应与能耗比
+- [x] 共享启用 Noctalia，绕过 tarball 缺 Git rev；服务绑定 niri.service，去重复 shell/mako/satellite；KDL 改 store 快照，设置首次初始化。
+- [x] 首版构建、配置校验、隔离嵌套启动及七主机 toplevel drv 求值通过。
+- [x] 最终 libqalculate 5.12 包构建成功；七主机 toplevel drv 求值通过；隔离 X11 嵌套会话验证 IPC、启动器/控制中心/设置/切换器、截图、通知与 shell 退出。
+- [ ] 在线插件源与首次设置冷启动延时回归：原生 IPC 客户端限 2 秒，隔离测试使用更长设置请求等待；不把嵌套测试延时直接归因于真实会话。
+- [ ] 各主机激活、SDDM 重登，验证面板/壁纸/通知/启动器/音量亮度及服务退出；sudo 需密码。FlClash 改动独立保留。
 
-- [x] 修复 TRAE 动态加载 `libGL.so.1` 失败后的 SwiftShader 回退；Qoder、CodeBuddy 同类打包补齐依赖。三个包构建通过，TRAE 独立 profile 已验证 Mesa 和 Intel render node。方法见 [Electron GL 运行时依赖](wiki/Electron-GL-Runtime.md)。
-- [ ] 将新包部署到 `xiaomi-book-air13`，保存工作后完整退出并重启 TRAE，复测原工作区切换、输入、滚动。当前旧进程不会因构建成功自动更新。Qoder/CodeBuddy 尚未进行 GUI 回归。
-- [ ] 若仍切换卡顿，在复现期间关联主缺页、`vmstat si/so`、PSI 与扩展宿主负载。2026-12-16 采样约 7.3 GiB swap（主要 zram），有少量换入和突发换出，但未与卡顿事件同步，不能判定是主因。
-- [ ] 如需进一步调能耗，对照 balanced 下 SCX/EEVDF 的切换延迟、CPU 时间与功耗；检查后台 Waydroid/Docker 是否有实际负载，再决定是否改为按需启动。服务 active 不代表它正在显著耗电。
-- [ ] 同供电、亮度、负载条件下测量热降频增量与封装功耗。此次 5 秒采样热降频计数未增长；历史计数较大不能直接归因于当前卡顿。电池放电约 11.6 W 是单点整机观测，不能用来宣称优化收益。
+## 小米响应与能耗
 
-## 自打包更新与 switch 集成
+- [x] TRAE/Qoder/CodeBuddy 补 GL 依赖并构建；TRAE 独立 profile 确认 Mesa/Intel render node，方法见 [GL](wiki/Electron-GL-Runtime.md)。
+- [ ] 激活后完整重启 TRAE，复测工作区切换/输入/滚动；Qoder/CodeBuddy GUI 回归。
+- [ ] 仍卡顿时同步测主缺页、vmstat、PSI、GPU/扩展；历史 7.3 GiB swap 未与事件关联。
+- [ ] 同供电/亮度/负载比较 SCX/EEVDF、延迟/CPU/功耗及热降频增量；按实际负载评估 WayDroid/Docker。历史 11.6W 电池单点与降频累计不能证明收益。
 
-- [x] 新增可复用 `nixosModules.custom-update-rebuild`，本机 switch 求值前运行批量更新，移除每日提交推送服务定义。
-- [x] 更新器不再自动暂存/提交，失败按原始字节恢复单包，汇总非零退出码，拒绝目标配方已有修改，增加互斥和超时。
-- [x] 标准来源 qwen/cc-switch 接入 nix-update；修复 flex-movie 单包路由、CodeBuddy 完整 URL 比较、Qoder 指纹提前提交问题。
-- [ ] 首次部署新入口并复测实际 switch；当前系统仍可能运行旧定时器，需要首次 switch 移除。尝试无交互停止定时器时 sudo 要求密码，未停止。
-- [x] 六包联网探测路径已检查；Qwen 当前版本的实际 nix-update 显式版本调用通过。TRAE 改用官方公开下载 API，并核对包内产品构建号。
-- [ ] 有真实新版本时验证各更新器的完整升级与 GUI 回归；当前没有强制升级/降级来制造测试数据。
-- [ ] 扩展 dsh、qoder-cli-cn、qoder-wake 等包的自动更新；当前 `--all` 覆盖六个包，不代表全部自打包。
-- [ ] GitHub 推送：先前尝试被远端以凭据无效拒绝，提交尚未确认推送。
+## 更新与桌面应用
 
-## VMware 与桌面应用
+- [x] switch 前更新模块、互斥/超时、dirty 保护、失败精确恢复、无自动提交；六包探测及 Qwen 实际更新调用已验证。
+- [x] TRAE 官方 API + 产品元数据验证，deb 2.3.118797 / 应用 3.4.37 构建通过。
+- [ ] 首次部署包装入口，验证真实 switch 并移除旧定时器；sudo 需密码。
+- [ ] 真实新版本升级与 GUI 回归；扩展 dsh/qoder-cli-cn/qoder-wake 等，--all 尚非全部自打包。
+- [ ] 确认提交推送；先前远端凭据无效。
+- [x] 小米 VMware host、Workstation 25H2u1 与 6.18.62 模块包构建/获取成功。
+- [ ] 激活验证 VMware 服务、vmmon、NAT、USB，sudo 需密码。
+- [x] OpenCode desktop ID/StartupWMClass 修正并构建；旧 Dock 入口兼容。
+- [ ] 激活复测 OpenCode 图标/窗口分组。
+- [ ] Antigravity 暂缓：旧 profile 禁第三方扩展仍有 Preact 循环，干净 profile 未复现；两候选补丁已撤回。另有证书过期，未关闭 TLS。
 
-- [x] 小米主机启用 VMware host 模块；Workstation 25H2u1 与当前 6.18.62 的 vmmon/vmnet 包取得成功。
-- [ ] sudo 激活并验证 VMware 服务、/dev/vmmon、虚拟机 NAT 和 USB；当前 sudo 要求密码，尚未安装到运行系统。
-- [x] TRAE 官方 API 发现 deb 2.3.118797 / 应用 3.4.37，验证包内产品元数据并构建成功。
-- [x] OpenCode 修正 desktop ID/StartupWMClass，兼容旧 Dock 固定入口，包装包构建成功。
-- [ ] 激活后验证 OpenCode Dock 图标与实际窗口归属。
-- [ ] Antigravity 1.23.2 启动无响应：复制用户状态后禁用第三方扩展仍复现 Preact 渲染循环；干净 profile 未复现。两个 tooltip 候选补丁回归失败，已撤回，继续定位保存状态/上游版本。另有证书过期错误，未关闭 TLS 校验。
+已完成：Nixvim 配置、Yazi 插件。
