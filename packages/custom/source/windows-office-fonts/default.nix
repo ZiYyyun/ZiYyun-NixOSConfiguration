@@ -1,4 +1,4 @@
-# windows-office-fonts.nix：Windows 中文办公字体，仓库只存 URL + sha256（商业字体不再分发，按哈希仍可复现）。
+# Windows 中文办公字体，仓库只存 URL + sha256（商业字体不再分发，按哈希仍可复现）。
 # 来源 funggtopp/onlyoffice-chinese-fonts 与 zanjie1999/windows-fonts（后者 simsun 等是空壳，已剔除）；必须钉 commit。
 { lib, stdenvNoCC, fetchurl }:
 

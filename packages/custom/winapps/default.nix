@@ -1,4 +1,4 @@
-# winapps/default.nix：Wine 打包的 Windows 应用集合。
+# Wine 打包的 Windows 应用集合。
 { callPackage }:
 
 {

@@ -1,4 +1,4 @@
-# luatos.nix：合宙 LuatOS 环境（RISC-V/ARM 交叉工具链 + 烧录脚本）。
+# 合宙 LuatOS 环境（RISC-V/ARM 交叉工具链 + 烧录脚本）。
 { pkgs, ... }:
 let
   embeddedPackages = import ../libs/embedded-packages.nix { inherit pkgs; };

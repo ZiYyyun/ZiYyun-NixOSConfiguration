@@ -1,4 +1,4 @@
-# waydroid.nix：全声明式 WayDroid，镜像与 libndk 翻译层都进 store。
+# 全声明式 WayDroid，镜像与 libndk 翻译层都进 store。
 # 镜像走清华 archlinuxcn 保证国内速度；升级时换 url 与 sha256 即可。
 { config, lib, pkgs, ... }:
 let

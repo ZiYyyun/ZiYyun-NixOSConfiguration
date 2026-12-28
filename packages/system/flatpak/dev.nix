@@ -1,4 +1,4 @@
-# dev.nix：开发/专业类 Flatpak 应用。
+# 开发/专业类 Flatpak 应用。
 { ... }:
 
 {

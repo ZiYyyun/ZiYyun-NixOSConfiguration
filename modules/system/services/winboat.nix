@@ -1,4 +1,4 @@
-# winboat.nix：WinBoat 的 Docker/KVM 前置，并修掉启动环境问题。
+# WinBoat 的 Docker/KVM 前置，并修掉启动环境问题。
 # 用 Docker 而非 Podman：winboat 前置检查围绕 Docker，Podman 还需 policy.json。
 { pkgs, ... }:
 {

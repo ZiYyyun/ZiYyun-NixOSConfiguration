@@ -1,4 +1,4 @@
-# yakuake-skins.nix：Yakuake 下拉终端皮肤集，皮肤目录名即皮肤 ID。
+# Yakuake 下拉终端皮肤集，皮肤目录名即皮肤 ID。
 { lib, stdenv, fetchurl }:
 
 let

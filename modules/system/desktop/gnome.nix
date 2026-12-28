@@ -1,9 +1,8 @@
-# gnome.nix：GNOME 桌面栈（与 kde/niri 互斥，按 host 单独 import）。
+# GNOME 会话；按主机导入，可与 Niri 共存。
 { config, pkgs, unstable, ... }:
 
 let
-  # 壁纸拷进 store，dconf 只存不可变路径，仓库改名也不会失效。
-  # cp 第二参数必须写全文件名，否则会变成 <hash>-xxx.jpg，GNOME 回落成纯色背景。
+  # 壁纸进 store；cp 目标写完整文件名，保证 dconf 路径匹配。
   wallpapers = pkgs.runCommand "ziyun-wallpapers" { } ''
     mkdir -p $out/share/wallpapers
     cp ${../../../wallpaper/wallpaperMain_light.jpg} $out/share/wallpapers/wallpaperMain_light.jpg
@@ -23,8 +22,7 @@ in
   # GNOME Wayland 会话需要图形加速（等价于 niri.nix 里的设置）。
   hardware.graphics.enable = true;
 
-  # kimpanel 接管 fcitx5 在 Wayland 的候选框，不装则无候选窗（uuid 必须为 kimpanel@kde.org）；
-  # appindicator 给 fcitx5 托盘图标；eye-on-cursor 替代已停更的 Eye and Mouse Extended。
+  # Wayland 候选框用 kimpanel@kde.org，托盘用 appindicator。
   services.desktopManager.gnome.extraGSettingsOverrides = ''
     [org.gnome.shell]
     enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'dash-to-dock@micxgx.gmail.com', 'kimpanel@kde.org', 'eye-on-cursor@djinnalexio.github.io', 'Vitals@CoreCoding.com', 'yakuake-extension@kde.org']
@@ -72,8 +70,7 @@ in
       # 用 Mono 变体保证字形同宽，否则终端列对不齐
       monospace-font-name = "JetBrainsMono Nerd Font Mono 12";
       cursor-theme = "catppuccin-mocha-mauve-cursors";
-      # Plasma 会话把这里写成 breeze，而 GNOME host 没装 breeze 图标包，
-      # 缺失后回落 hicolor → 自带应用在 dash 里大面积为空图标。
+      # GNOME 未装 breeze；指定已安装主题，避免 dash 缺图标。
       icon-theme = "Adwaita";
     };
     "org/gnome/desktop/background" = {
@@ -98,8 +95,7 @@ in
         "yakuake-extension@kde.org"
       ];
       disabled-extensions = [ ];
-      # 固定应用写入 dconf 固化，避免每次升级/会话切换后 dock 清空或被排序打乱。
-      # 其中 obsidian / desktop-plus 来自 Flatpak 导出目录，其余在用户 profile。
+      # 固定 Dock 顺序；obsidian/desktop-plus 来自 Flatpak 导出。
       favorite-apps = [
         "ticktick.desktop"
         "org.desktop_plus.desktop-plus.desktop"
@@ -187,7 +183,7 @@ in
       font = "Noto Sans Mono CJK SC Bold 11";
       vertical = true;
     };
-    # 只留 CPU/内存/网速四项；关掉公共 IP 查询（会把出口 IP 发出去，默认开启）
+    # 仅显示 CPU/内存/网速，关闭外部 IP 查询。
     "org/gnome/shell/extensions/vitals" = {
       hot-sensors = [
         "_processor_usage_"
@@ -198,7 +194,7 @@ in
       # include-public-ip 才是实际发请求的开关，只关 show-flag 仍会每小时查一次
       include-public-ip = false;
       network-public-ip-show-flag = false;
-      # 默认 true 会把每个 sensor 的标签撑到"史上最宽数值"的宽度，四个指标就很占地方
+      # 禁用历史最大值宽度，节省面板空间。
       fixed-widths = false;
       # 其余键按当前实际状态固化
       hide-icons = false;

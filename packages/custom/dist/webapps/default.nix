@@ -1,4 +1,4 @@
-# webapps.nix：用 Edge --app=URL 把网页打包成桌面应用（豆包/千问/DeepSeek/抖音/快手/B站）。
+# 用 Edge --app=URL 把网页打包成桌面应用（豆包/千问/DeepSeek/抖音/快手/B站）。
 # 共用主 Edge 的默认 profile 以共享登录态；刻意不传 --class（进程级参数，会让所有 Edge 窗口归到最先启动的 PWA）。
 # 图标直接取各站官网/官方 CDN 的 favicon（fetchurl 钉 hash），仓库不存本地图片。
 {

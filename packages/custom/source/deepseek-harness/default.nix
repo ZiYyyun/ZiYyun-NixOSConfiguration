@@ -1,4 +1,4 @@
-# deepseek-harness.nix：直接打 npm 上的 @deepseek-ai/dsh 发行 tarball（不在 Nix 里重建 pnpm monorepo）。
+# 直接打 npm 上的 @deepseek-ai/dsh 发行 tarball（不在 Nix 里重建 pnpm monorepo）。
 # 升级：改 version/hash，从 tarball 重新生成 package-lock.json，npmDepsHash 先用 fakeHash 试出真实值。
 
 { pkgs, lib }:

@@ -1,4 +1,4 @@
-# edge.nix：Edge 书签基线复现（dotfiles/edge/Bookmarks 为权威，脚本双向同步）。
+# Edge 书签基线复现（dotfiles/edge/Bookmarks 为权威，脚本双向同步）。
 # 不用 home.file 链接：Edge 保存书签时原子替换会把链接换成普通文件。
 { pkgs, ... }:
 

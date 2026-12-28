@@ -1,4 +1,4 @@
-# misans.nix：小米 MiSans 字体，只装 ttf 字重（woff/otf 桌面端用不上）。
+# 小米 MiSans 字体，只装 ttf 字重（woff/otf 桌面端用不上）。
 # 官方 zip 路径无版本号，内容变了只需改 hash。
 { lib, stdenvNoCC, fetchurl, unzip }:
 

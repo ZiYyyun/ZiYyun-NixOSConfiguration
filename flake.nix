@@ -2,13 +2,10 @@
   description = "ZiYyun NixOS configuration";
 
   inputs = {
-    # nixpkgs 走 TUNA 的 git 镜像并钉死 rev：镜像国内直连很快，比 github 稳定；
-    # channel tarball 可能被重打包导致 narHash 校验失败，不能用。
+    # TUNA Git 镜像固定 rev；channel tarball 重打包会破坏 narHash。
     nixpkgs.url = "git+https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git?ref=nixos-26.05";
 
-    # 其余输入直连 codeload.github.com（本机走代理），钉死 rev。
-    # 不用 github: 简写，也不用 https://github.com/.../archive/...：两者都要先访问
-    # github.com 再 302 跳到 codeload，本网络 github.com 不通；codeload 直连可用。
+    # 其他输入固定 codeload commit，避开 github.com 的跳转与网络故障。
     nixpkgs-unstable.url = "https://codeload.github.com/NixOS/nixpkgs/tar.gz/1c89083e451e891152365b799595cf7790a43325";
 
     flake-parts.url = "https://codeload.github.com/hercules-ci/flake-parts/tar.gz/024633cd702b10285db5cb19b40ad48d2399ba60";
@@ -31,8 +28,7 @@
     nixvim.inputs.nixpkgs.follows = "nixpkgs";
     nixvim.inputs.systems.follows = "systems";
 
-    # ESP-IDF/esp-dev 需要 python310（26.05 已移除），故单独用 nixpkgs 25.11，
-    # 不跟随上面的 26.05。
+    # esp-dev 需 python310，独立保留 nixpkgs 25.11。
     nixpkgs-esp.url = "https://codeload.github.com/NixOS/nixpkgs/tar.gz/b6018f87da91d19d0ab4cf979885689b469cdd41";
     nixpkgs-esp-dev.url = "https://codeload.github.com/mirrexagon/nixpkgs-esp-dev/tar.gz/5287d6e1ca9e15ebd5113c41b9590c468e1e001b";
     nixpkgs-esp-dev.inputs.nixpkgs.follows = "nixpkgs-esp";

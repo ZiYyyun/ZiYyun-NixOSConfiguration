@@ -1,4 +1,4 @@
-# qoder-wake.nix：QoderWake CN（Bun 单文件二进制）打包；resources/ 必须与主程序同级，故放 $out/lib。
+# QoderWake CN（Bun 单文件二进制）打包；resources/ 必须与主程序同级，故放 $out/lib。
 
 { lib, stdenv, fetchurl, autoPatchelfHook, python3 }:
 

@@ -1,4 +1,4 @@
-# cisco-packet-tracer.nix：Cisco Packet Tracer 9.0.1；nixpkgs 的 requireFile 换成 archive.org 固定 hash FOD，否则 eval 阶段就失败。
+# Cisco Packet Tracer 9.0.1；nixpkgs 的 requireFile 换成 archive.org 固定 hash FOD，否则 eval 阶段就失败。
 # 上游图标只有 48x48，补 128/256/512；桌面项 Icon 改绝对路径，避免主题缓存解析不到导致快捷方式空白。
 {
   lib,

@@ -1,4 +1,4 @@
-# wine-app.nix：Wine 打包 Windows 应用的通用模板，extract（直接跑 exe）与 firstrun-install（首次启动装进 WINEPREFIX）两种模式。
+# Wine 模板：extract 直接运行，firstrun-install 首次安装到独立 prefix。
 {
   lib,
   pkgs,
@@ -23,8 +23,7 @@
   description ? "",
   categories ? "Network;",
   winePkg ? pkgs.wineWow64Packages.wayland,
-  # 字体必须能被 Wine 文本引擎光栅化：wqy 系 .ttc 会走 unsupported font
-  # format 路径，中文全变方块；且要按真实家族名注册，否则替换解析不到。
+  # 避免 Wine 不支持的 TTC；字体替换必须用真实 family 名。
   cjkFont ? pkgs.noto-fonts-cjk-sans,
   # Wine 自带 Arial/Times 是劣质点阵伪字体，Liberation 才有正常 TTF 轮廓。
   latinFont ? pkgs.liberation_ttf,
@@ -35,8 +34,7 @@
   wineArch ? null,           # "win32" | "win64" | null=沿用现有架构；64 位 app
                              # 必须 win64，需 winePkg 为 WoW64
   windowsVersion ? "win10",  # 模拟的 Windows 版本（默认 WinXP 观感太差）
-  # 抠图标的来源 exe（相对 $out/lib/<pname>）；installCmd 自定义流程没有单个
-  # installer，必须显式指定；null 表示不做图标。
+  # 图标源 exe 相对 $out/lib/<pname>；自定义 installCmd 需显式指定，null 禁用。
   iconExe ? (if mode == "extract" then mainExe else installer),
 }:
 

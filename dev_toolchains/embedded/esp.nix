@@ -1,4 +1,4 @@
-# esp.nix：ESP32 devShell，pkgs 必须由 flake 传入（nixpkgs 25.11 + nixpkgs-esp overlay，
+# ESP32 devShell，pkgs 必须由 flake 传入（nixpkgs 25.11 + nixpkgs-esp overlay，
 # esp-idf-full 依赖 python310），`nix develop esp.nix` 会失败。
 { pkgs, mkEmbeddedMcuShell }:
 

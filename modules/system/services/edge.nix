@@ -1,4 +1,4 @@
-# edge.nix：Edge 扩展声明式复现。策略只从 /etc/opt/edge/policies/managed/ 读，
+# Edge 扩展声明式复现。策略只从 /etc/opt/edge/policies/managed/ 读，
 # ExtensionSettings 可按 ID 从 Edge Add-ons 商店强制安装。
 { ... }:
 

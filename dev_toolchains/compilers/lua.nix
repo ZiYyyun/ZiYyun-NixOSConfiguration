@@ -1,4 +1,4 @@
-# lua.nix：Lua 开发环境，复用 cFamily 以便同时编译 LuatOS 原生模块。
+# Lua 开发环境，复用 cFamily 以便同时编译 LuatOS 原生模块。
 { pkgs, ... }:
 let
   compilerPackages = import ../libs/compiler-packages.nix { inherit pkgs; };

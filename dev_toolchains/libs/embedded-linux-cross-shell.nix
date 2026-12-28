@@ -1,4 +1,4 @@
-# embedded-linux-cross-shell.nix：Linux SoC 交叉编译 devShell 的通用 helper。
+# Linux SoC 交叉编译 devShell 的通用 helper。
 {
   pkgs,
   name,

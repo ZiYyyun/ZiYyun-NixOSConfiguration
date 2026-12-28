@@ -1,4 +1,4 @@
-# feiq.nix：飞秋（绿色单文件 FeiQ.exe）用 Wine 打包，走 extract 模式无需安装。
+# 飞秋（绿色单文件 FeiQ.exe）用 Wine 打包，走 extract 模式无需安装。
 { pkgs, callPackage }:
 let
   mkWineApp = callPackage ./wine-app.nix { };

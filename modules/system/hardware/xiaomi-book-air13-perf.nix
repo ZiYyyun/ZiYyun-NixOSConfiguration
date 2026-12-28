@@ -1,4 +1,4 @@
-# xiaomi-book-air13-perf.nix：本机性能与资源调优，独立于硬件适配文件。
+# 本机性能与资源调优，独立于硬件适配文件。
 # PPD/thermald/fstrim/oomd 已由默认值或硬件文件覆盖，此处不重复。
 {
   pkgs,

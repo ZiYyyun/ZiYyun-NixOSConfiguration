@@ -1,4 +1,4 @@
-# system/default.nix：所有系统级包组的入口。
+# 所有系统级包组的入口。
 { ... }:
 {
   imports = [

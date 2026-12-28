@@ -1,4 +1,4 @@
-# kde.nix：KDE dotfiles 用 activation 强制覆盖。KDE 保存时会原子替换配置，
+# KDE dotfiles 用 activation 强制覆盖。KDE 保存时会原子替换配置，
 # 把 home.file 的链接换成普通文件，下次 rebuild 报 would be clobbered。
 { config, lib, pkgs, ... }:
 

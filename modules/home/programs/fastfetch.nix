@@ -1,4 +1,4 @@
-# fastfetch.nix：手动执行 fastfetch 时的系统信息横幅（Catppuccin 配色），不自动运行。
+# 手动执行 fastfetch 时的系统信息横幅（Catppuccin 配色），不自动运行。
 { pkgs, ... }:
 {
   home.packages = [ pkgs.fastfetch ];

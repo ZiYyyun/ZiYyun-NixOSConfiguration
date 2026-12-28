@@ -1,4 +1,4 @@
-# base.nix：所有主机都保留的核心系统包。
+# 所有主机都保留的核心系统包。
 { pkgs, ... }:
 {
   environment.systemPackages = with pkgs; [

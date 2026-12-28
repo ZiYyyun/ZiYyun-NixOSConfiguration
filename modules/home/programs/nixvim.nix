@@ -1,4 +1,4 @@
-# nixvim.nix：nixvim 声明的 Neovim 配置。
+# nixvim 声明的 Neovim 配置。
 { pkgs, ... }:
 {
   programs.nixvim = {

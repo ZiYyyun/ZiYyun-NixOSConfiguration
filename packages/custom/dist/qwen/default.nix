@@ -1,4 +1,4 @@
-# qwen.nix：Qwen Studio 社区 Linux 版（Tauri v2 + WebKitGTK）；官方只有 Win/Mac，若出 Linux 版应优先换源。
+# Qwen Studio 社区 Linux 版（Tauri v2 + WebKitGTK）；官方只有 Win/Mac，若出 Linux 版应优先换源。
 # 更新：改 version + src.hash。
 
 {

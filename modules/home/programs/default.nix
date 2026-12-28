@@ -1,4 +1,4 @@
-# programs/default.nix：用户程序设置入口。
+# 用户程序设置入口。
 { ... }:
 {
   imports = [

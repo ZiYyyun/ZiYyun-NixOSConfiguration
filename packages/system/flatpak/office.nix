@@ -1,4 +1,4 @@
-# office.nix：办公/文档/笔记类 Flatpak 应用。
+# 办公/文档/笔记类 Flatpak 应用。
 { ... }:
 
 {

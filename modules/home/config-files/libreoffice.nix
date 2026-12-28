@@ -1,4 +1,4 @@
-# libreoffice.nix：声明式 LibreOffice 外观与 UI（激活期增量合并 xcu）。
+# 声明式 LibreOffice 外观与 UI（激活期增量合并 xcu）。
 # 不能软链 registrymodifications.xcu：LO 退出时整体重写，链接会被替换并报 clobbered。
 { config, lib, pkgs, ... }:
 

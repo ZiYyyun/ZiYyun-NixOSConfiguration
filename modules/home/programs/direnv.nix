@@ -1,4 +1,4 @@
-# direnv.nix：direnv + nix-direnv，提供按项目的开发环境。
+# direnv + nix-direnv，提供按项目的开发环境。
 { ... }:
 {
   programs.direnv = {

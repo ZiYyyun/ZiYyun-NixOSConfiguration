@@ -1,33 +1,14 @@
-# 项目协作约定
+# 协作约定
 
-## 目标与事实来源
+- 中文沟通；以响应、稳定性和能耗比为目标。本机 `xiaomi-book-air13`，用户 `ziyun`。
+- 以 flake imports、锁文件及求值为准；区分配置、构建、激活、运行中的旧进程。
+- 开始/结束检查 Git 状态；保留用户及并发改动，不重置、不提交无关内容。
+- 按任务检索：先 `rg --files` / `rg -n`，再读相关片段；README 翻译和 wiki 按需读，不全量加载、不重复读。命令输出限量，长日志落临时文件后提取错误与必要上下文；不输出密钥、环境或用户内容。
+- 已安装 RTK 时，概览优先 `rtk git status`、`rtk git diff --stat`；日志可用 `rtk err <命令>`，但失败必须核对退出码与原始输出。精确审查/脚本输入用原生命令，不以压缩结果代替完整证据。
+- 验证与风险匹配：文档/注释改动检查差异、链接、语法；代码做局部验证，通过后不重复大构建。无明确要求不启用子 agent。
 
-- 使用中文沟通。优先保障日常响应、稳定性和能耗比，不以持续高功耗换取跑分。
-- 本机 flake 输出为 `xiaomi-book-air13`（不是 `xiaomi-book-air-13`）；用户 `ziyun`。其他主机的改动按实际目标确认，不把本机策略推广到全机。
-- 以 `flake.nix` 的 imports、锁文件和最终求值为准；README/wiki 可能落后。区分仓库配置、已构建系统、当前运行内核和仍在运行的旧应用。
-- 开始和结束都检查 Git 状态，保留用户暂存与未暂存改动；工作期间用户或自动更新服务可能提交。不要自行清理、重置、提交或推送无关改动。
+配置边界：`configuration.nix` 全机共享；`hosts/` 选择模块/引导/磁盘；`modules/system/{hardware,desktop,services}` 放系统配置，`modules/home` 放用户配置；软件列表在 `packages/{system,home}`。自打包归 `packages/custom/{dist,source,binary,winapps}`，在 `default.nix` 注册；开发依赖归 `dev_toolchains`。小米硬件与资源策略分别归 `xiaomi-book-air13.nix`、`xiaomi-book-air13-perf.nix`。
 
-## 配置边界
+保留锁定输入、镜像和 `stateVersion`，不改生成的磁盘 UUID；上游兼容补丁注明原因及移除条件。先取证再最小修复，不凭累计 swap/CPU/热降频归因；不默认禁用 GPU、强开 performance、关闭热管理/安全缓解或套 sysctl/i915 参数。部署、重启及活动服务按已有授权处理，保留工作会话。交付说明改动、实际验证层次、局限和生效方式。
 
-- `configuration.nix` 是所有主机共享配置；`hosts/` 选择主机、启动方式和模块。
-- `modules/system/hardware/xiaomi-book-air13.nix` 放硬件适配；本机资源策略放相邻的 `xiaomi-book-air13-perf.nix`。不要直接改生成的磁盘 UUID/文件系统配置。
-- 桌面和系统服务分别归 `modules/system/desktop`、`modules/system/services`；用户配置归 `modules/home`，现成软件列表归 `packages/system` 和 `packages/home`。
-- 自打包定义归 `packages/custom/{dist,source,binary,winapps}`，在 `packages/custom/default.nix` 注册。开发依赖优先放 `dev_toolchains`，避免为了临时诊断扩大全局环境。
-- 保持锁定输入、镜像选择及 `system.stateVersion`；普通修复不顺手升级所有输入。修复上游问题的补丁注明理由、适用版本或移除条件。
-
-## 性能与验证
-
-- 先建立证据链，再做最小修改；明确区分“已证实”“可能相关”“尚未验证”。不要把 swap 已用量、累计 CPU%、历史热降频计数当成正在卡顿的证据。
-- 不默认禁用硬件加速、强开 performance、关闭热管理/安全缓解、叠加多个电源管理器，或套用未经本机验证的 sysctl/i915 参数。
-- 第三方应用重点核对动态库加载、GPU 后端、Wayland/XWayland、缩放、桌面入口和子进程。能启动或能构建不代表硬件加速正常。
-- 日志只提取相关错误与必要上下文；不要整段输出用户配置、环境变量、令牌、聊天内容或项目内容。
-- 默认只读诊断、局部编辑和构建验证。是否部署、重启应用、调整活动服务按用户当前授权判断；不要为了测试丢失用户会话。权限阻止操作时说明具体阻碍，不绕过沙箱。
-- 交付说明改动、验证结果、未完成验证及生效方式。仅对有实际收益的改动增加测试，不为了修改文档运行全系统构建。
-
-## 文档分工
-
-- `agent.md`、`skill.md` 和技能正文只写长期适用的约定与流程，不放阶段性 bug 现状、进度回报或问题描述。
-- bug、待验证事项和未完成任务统一写入现有 `TODO.md`，处理后更新状态。
-- 问题解决后，把已验证的结论、原理与可复用方法写入独立的 `wiki/` Markdown 经验文档；不要把诊断流水账塞进技能。
-
-具体排查与打包流程见 [skill.md](skill.md)。
+`agent.md`、`skill.md`、`SKILL.md` 只存长期约定；bug/进度/待验证项归 [TODO.md](TODO.md)，解决后的结论与方法归独立 `wiki/*.md`，不写诊断流水账。维护流程见 [skill.md](skill.md)。

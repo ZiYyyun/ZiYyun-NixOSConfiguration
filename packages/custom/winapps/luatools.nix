@@ -1,4 +1,4 @@
-# luatools.nix：合宙 LuaTools（PyInstaller 单文件 exe）用 Wine 打包。
+# 合宙 LuaTools（PyInstaller 单文件 exe）用 Wine 打包。
 # exe 会在自身目录写 _temp/config/log 等文件夹，store 只读，故用 firstrun-install 复制进 WINEPREFIX。
 { pkgs, callPackage }:
 let

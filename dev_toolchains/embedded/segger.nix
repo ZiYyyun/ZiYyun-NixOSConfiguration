@@ -1,4 +1,4 @@
-# segger.nix：为手动安装的 SEGGER J-Link 工具提供 wrapper shell。
+# 为手动安装的 SEGGER J-Link 工具提供 wrapper shell。
 { pkgs, ... }:
 let
   embeddedPackages = import ../libs/embedded-packages.nix { inherit pkgs; };

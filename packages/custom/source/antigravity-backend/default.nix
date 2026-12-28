@@ -1,9 +1,6 @@
-# antigravity-backend/default.nix：Google Antigravity 的 VS Code 扩展后端（agy）。
-# 扩展默认自己把二进制下到 ~/.gemini/bin/agy，但它是动态链接 glibc 的 ELF，
-# NixOS 上跑不起来，且下载源在墙外。这里固定版本、patchelf 后由 home-manager
-# 放到扩展期望的位置，扩展检测到版本一致就不再下载。
-# 升级：改 version 与对应的 <版本>-<build> 路径、sha256、sha512（见 manifest
-# https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json）。
+# agy 固定版本并 patchelf，HM 部署到 ~/.gemini/bin，避免扩展下载不兼容 ELF。
+# 更新 version/build/sha256/sha512；manifest：
+# https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json
 {
   lib,
   stdenvNoCC,
@@ -36,8 +33,7 @@ stdenvNoCC.mkDerivation {
   dontStrip = true;
   dontConfigure = true;
   dontBuild = true;
-  # 上游 tar.gz 里只有一个顶层文件（没有目录），nix 默认 unpack 会报
-  # "produced no directories"，所以手动解。
+  # 无顶层目录，手动解包避免 produced no directories。
   dontUnpack = true;
 
   installPhase = ''

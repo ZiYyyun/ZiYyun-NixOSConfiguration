@@ -1,4 +1,4 @@
-# thinkpad-legacy.nix：X230/X270 专用。老机型 EC 控温保守，用 thinkfan 接管风扇。
+# X230/X270 专用。老机型 EC 控温保守，用 thinkfan 接管风扇。
 { ... }:
 {
   # 启用后自动加载 thinkpad_acpi experimental=1 fan_control=1

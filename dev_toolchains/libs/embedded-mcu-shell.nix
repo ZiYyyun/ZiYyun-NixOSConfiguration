@@ -1,4 +1,4 @@
-# embedded-mcu-shell.nix：MCU 原生工具链 devShell 的通用 helper。
+# MCU 原生工具链 devShell 的通用 helper。
 {
   pkgs,
   name,

@@ -1,4 +1,4 @@
-# terminal.nix：统一 Catppuccin Mocha 主题（btop + Yakuake）。
+# 统一 Catppuccin Mocha 主题（btop + Yakuake）。
 # btop 会原子重写 btoprc，故用 activation 写；主题文件只读，用 home.file 链接。
 { config, lib, pkgs, ... }:
 

@@ -1,4 +1,4 @@
-# input-method.nix：Fcitx5 + Rime 中文输入法。
+# Fcitx5 + Rime 中文输入法。
 # KDE Plasma 6 Wayland 下环境变量必须走 environment.d，否则 GUI 应用读不到。
 { pkgs, lib, ... }:
 

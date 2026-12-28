@@ -1,4 +1,4 @@
-# daily.nix：日常/社交/娱乐类 Flatpak 应用。
+# 日常/社交/娱乐类 Flatpak 应用。
 { ... }:
 
 {

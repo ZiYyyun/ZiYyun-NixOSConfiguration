@@ -1,4 +1,4 @@
-# thinkpad.nix：ThinkPad 通用优化（三台共用）；FnLock 由 BIOS/EC 控制，软件层无法切换。
+# ThinkPad 通用优化（三台共用）；FnLock 由 BIOS/EC 控制，软件层无法切换。
 { pkgs, ... }:
 {
   # brightnessctl 调键盘背光；tpacpi-bat/hdapsd 负责充电阈值与硬盘坠落保护

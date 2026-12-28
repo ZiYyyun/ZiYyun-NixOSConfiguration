@@ -1,4 +1,4 @@
-# qoder.nix：Qoder CN IDE（Electron，deb 打包）；改 version + hash 即可更新。Qoder Work 无 Linux 版。
+# Qoder CN IDE（Electron，deb 打包）；改 version + hash 即可更新。Qoder Work 无 Linux 版。
 
 {
   lib,

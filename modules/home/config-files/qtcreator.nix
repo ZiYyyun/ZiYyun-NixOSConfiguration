@@ -1,4 +1,4 @@
-# qtcreator.nix：固化 Qt Creator（Flatpak）编辑器字体。
+# 固化 Qt Creator（Flatpak）编辑器字体。
 # 该 ini 还存最近文件等运行时状态，所以只做键级合并，其余内容保留。
 { pkgs, lib, ... }:
 let

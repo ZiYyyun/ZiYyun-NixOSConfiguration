@@ -1,4 +1,4 @@
-# luatos-tools.nix：合宙烧录工具集（luatool / luatos-utils / luatos-cli），前两者只支持 ESP 系列协议。
+# 合宙烧录工具集（luatool / luatos-utils / luatos-cli），前两者只支持 ESP 系列协议。
 # Cat.1 模组（如 Air780EPM）必须用 luatos-cli。
 { lib, pkgs, fetchFromGitHub, python3 }:
 

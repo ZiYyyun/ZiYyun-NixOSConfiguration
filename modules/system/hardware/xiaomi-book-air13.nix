@@ -1,4 +1,4 @@
-# xiaomi-book-air13.nix：小米 Book Air 13（2022，Alder Lake）本机适配。
+# 小米 Book Air 13（2022，Alder Lake）本机适配。
 # nixos-hardware 无此机型，只补官方缺的细节。
 {
   pkgs,

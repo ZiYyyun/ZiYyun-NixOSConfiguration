@@ -1,4 +1,4 @@
-# mysql.nix：本地 MySQL 8.4 服务端（练习用）；本机用户走 auth_socket，Workbench 需另建密码账号。
+# 本地 MySQL 8.4 服务端（练习用）；本机用户走 auth_socket，Workbench 需另建密码账号。
 { pkgs, lib, ... }:
 {
   services.mysql = {

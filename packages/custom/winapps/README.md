@@ -1,45 +1,17 @@
-# WinApps (Wine-packaged Windows software)
+# Wine 应用
 
-Windows applications packaged with Wine, Nix-reproducible. Both installers
-are fetched automatically from official sources with pinned hashes — no
-manual download needed.
+固定官方安装包与 hash，独立 prefix `~/.local/share/winapps/<pname>` 保留用户数据；也安装桌面入口。
 
-| Package | App | Mode | Source |
-| --- | --- | --- | --- |
-| `feiq` | 飞秋 (LAN IM / file transfer) | extract (green exe) | official `feiq18.com/down/feiq.zip`, pinned hash |
-| `redspider-student` | 红蜘蛛多媒体网络教室 学生端 | firstrun-install (InstallShield silent) | official `3000soft.net/cmain/download/red_spider_v721785.zip`, pinned hash |
-
-## Usage
+| 包 | 来源 / 模式 |
+| --- | --- |
+| feiq | feiq18.com/down/feiq.zip，解包运行 |
+| redspider-student | 3000soft.net 的 red_spider_v* zip，首次静默 InstallShield 安装 |
 
 ```bash
-nix run .#feiq                 # or: nix run .#feiq -- <args>
+nix run .#feiq
 nix run .#redspider-student
 ```
 
-Both install a KDE menu entry too.
+wrapper 首次 wineboot，注入中文字体/替换映射并修复旧 prefix；红蜘蛛用 setup.exe /s 与响应文件安装。字体选择以 wine-app.nix 为准；前缀含运行期状态，不能视为纯构建产物。
 
-Each app uses its own Wine prefix at `~/.local/share/winapps/<pname>`; user
-data survives rebuilds. On first launch the wrapper:
-
-1. initializes the prefix (`wineboot -u`),
-2. injects CJK fonts — copies `wqy-zenhei` into `drive_c/windows/Fonts` and
-   registers `SimSun`/`宋体` font substitutes, so Chinese renders correctly
-   (also repairs prefixes created before this feature),
-3. for redspider: silently installs it with the bundled InstallShield
-   response file (`setup.exe /s /f1"usetup.iss"`).
-
-## Updating
-
-- FeiQ: bump the fetchzip hash after downloading the new zip.
-- Red Spider: the official site also hosts newer `red_spider_v*` zips;
-  update `url` + `sha256` in `redspider.nix`.
-
-## Notes
-
-- LAN apps (UDP broadcast) work directly through Wine on the host — no
-  container network isolation like WinBoat. FeiQ needs UDP/TCP 2425 opened
-  in the firewall (already in `configuration.nix`).
-- Wine version: `wineWow64Packages.wayland` (Wine 11, native Wayland). Swap to
-  `wineWow64Packages.stable` in `wine-app.nix` if a Wayland driver issue appears.
-- Reproducibility: software bits come from the Nix store; the Wine prefix is
-  created deterministically by the wrapper.
+更新 FeiQ 的源/hash；红蜘蛛在 redspider.nix 更新 URL/hash。Wine 版本、位数和显示驱动以 wine-app.nix 配方为准，兼容性修改局限到应用。LAN 广播直接走宿主网络，飞秋需 TCP/UDP 2425；防火墙规则见根 configuration.nix。

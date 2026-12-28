@@ -1,4 +1,4 @@
-# sddm.nix：共享 SDDM 外观。astronaut 主题硬编码 1920x1080/FontSize 11，高分屏需按主机覆盖；
+# 共享 SDDM 外观。astronaut 主题硬编码 1920x1080/FontSize 11，高分屏需按主机覆盖；
 # 指针尺寸只认 sddm.conf 的 CursorTheme/CursorSize，主题 conf 里没有该键。
 { config, lib, pkgs, ... }:
 let

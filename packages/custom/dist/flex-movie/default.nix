@@ -1,4 +1,4 @@
-# flex-movie.nix：Flex Movie（Tauri 媒体播放器，deb 打包），改 version + hash 更新。
+# Flex Movie（Tauri 媒体播放器，deb 打包），改 version + hash 更新。
 
 {
   lib,
@@ -51,8 +51,7 @@ stdenv.mkDerivation rec {
   # glib-networking 提供 libgiognutls.so，缺了 WebKit 白屏（TLS 不可用）。
   gioModulesDir = "${glib-networking}/lib/gio/modules";
 
-  # GST_PLUGIN_SYSTEM_PATH 会覆盖默认搜索路径，必须把核心插件目录也加进来；
-  # gstreamer 默认 output 是 bin，核心插件在 out，所以要显式取 .out。
+  # GST_PLUGIN_SYSTEM_PATH 覆盖默认路径；核心插件须显式取 gstreamer.out。
   gstPluginsPath = lib.makeSearchPath "lib/gstreamer-1.0" [
     gst_all_1.gstreamer.out
     gst_all_1.gst-plugins-base
@@ -62,8 +61,7 @@ stdenv.mkDerivation rec {
 
   src = fetchurl {
     url = "https://download.flex.movie/updates/flex-movie_${version}_amd64.deb";
-    # 版本以 latest.json 的 linux-x86_64.url 为准（旧版下架后返回站点 HTML）；
-    # hash 用 nix store prefetch-file <url> 取。
+    # 按 latest.json linux-x86_64.url 更新并 prefetch hash；旧 URL 可能返回 HTML。
     hash = "sha256-VG9TprF5zA+0mCo2+IMXrIIru4Q+4od6b4bNN2bhHnM=";
   };
 

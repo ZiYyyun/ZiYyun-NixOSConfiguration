@@ -1,4 +1,4 @@
-# embedded-packages.nix：嵌入式 devShell 的复用包组。
+# 嵌入式 devShell 的复用包组。
 { pkgs }:
 rec {
   buildCore = with pkgs; [

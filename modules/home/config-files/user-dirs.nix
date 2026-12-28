@@ -1,4 +1,4 @@
-# user-dirs.nix：XDG 用户目录改英文（zh_CN locale 默认会生成中文目录名）。
+# XDG 用户目录改英文（zh_CN locale 默认会生成中文目录名）。
 { config, lib, pkgs, ... }:
 {
   xdg.userDirs = {

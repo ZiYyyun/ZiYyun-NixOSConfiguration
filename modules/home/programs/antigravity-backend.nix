@@ -1,4 +1,4 @@
-# antigravity-backend.nix：Google Antigravity 的后端（agy）与 IDE 代理环境。
+# Google Antigravity 的后端（agy）与 IDE 代理环境。
 #
 # 1) 后端：扩展会把 agy 下到 ~/.gemini/bin，但它是动态链接 glibc 的 ELF，
 #    NixOS 上跑不起来，下载源也在墙外。这里用 nix 固定版本并 patchelf。

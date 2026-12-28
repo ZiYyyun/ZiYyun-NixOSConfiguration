@@ -1,4 +1,4 @@
-# fcitx5.nix：切换键改成 Windows 习惯（单独 Shift / Ctrl+Space 切换，Ctrl+Shift 轮换输入法）；
+# 切换键改成 Windows 习惯（单独 Shift / Ctrl+Space 切换，Ctrl+Shift 轮换输入法）；
 # 剪贴板历史触发键从默认 Ctrl+; 改为 Super+V。
 # 必须写 [Hotkey/<键名>] 子段：平铺成 [Hotkey] 里的 EnumerateForwardKeys=... 会被静默丢弃。
 { pkgs, lib, ... }:

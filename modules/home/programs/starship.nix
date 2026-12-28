@@ -1,4 +1,4 @@
-# starship.nix：Catppuccin Mocha 风格的 powerline 提示符。
+# Catppuccin Mocha 风格的 powerline 提示符。
 # Nerd Font 图标必须写真 PUA 字符，starship 的 format 解析器不接受 \uXXXX。
 { lib, ... }:
 {

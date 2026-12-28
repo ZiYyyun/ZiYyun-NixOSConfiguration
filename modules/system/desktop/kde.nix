@@ -1,4 +1,4 @@
-# kde.nix：Plasma 6 桌面启用与上游 QML applet 漏装修复。
+# Plasma 6 桌面启用与上游 QML applet 漏装修复。
 { pkgs, lib, ... }:
 let
   # nixpkgs 26.05 的 Plasma 6.6.6 漏装各 applet 的 plasmoid 目录，plasmashell 报「软件包不存在」。

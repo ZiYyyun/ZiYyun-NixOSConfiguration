@@ -1,4 +1,4 @@
-# shell-banner.nix：devShell 启动横幅的统一渲染，被三个 shell helper 共用。
+# devShell 启动横幅的统一渲染，被三个 shell helper 共用。
 { pkgs }:
 let
   lib = pkgs.lib;

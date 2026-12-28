@@ -1,4 +1,4 @@
-# flatpak.nix：用 USTC 镜像启用 flathub；应用清单在 packages/system/flatpak/。
+# 用 USTC 镜像启用 flathub；应用清单在 packages/system/flatpak/。
 { ... }:
 
 {

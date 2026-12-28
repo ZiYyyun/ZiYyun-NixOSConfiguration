@@ -1,4 +1,4 @@
-# jieli.nix：杰理 AC63/AC69/AC79/AC792/AC82N 编译环境。
+# 杰理 AC63/AC69/AC79/AC792/AC82N 编译环境。
 # 官方工具链闭源、不在 nixpkgs，由 jieli-setup.sh 装到用户目录；Linux 只能编译，烧录需 Windows 工具。
 { pkgs, ... }:
 let

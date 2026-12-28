@@ -1,4 +1,4 @@
-# qoder-cli.nix：Qoder CN CLI 的 remote-control 用户服务（TUI 本体不需要自启）。
+# Qoder CN CLI 的 remote-control 用户服务（TUI 本体不需要自启）。
 # 需先 qodercli login 一次，否则守护进程报 Not logged in 退出（on-failure 会自动重试）。
 { config, lib, pkgs, customPackages, ... }:
 {

@@ -1,4 +1,4 @@
-# codebuddy.nix：CodeBuddy IDE（腾讯 AI 编程 IDE，Electron deb 打包）。
+# CodeBuddy IDE（腾讯 AI 编程 IDE，Electron deb 打包）。
 # 更新：改 version + 直链里的 build/hash + src.hash（版本号见 codebuddy-ide-cn-linux 的 Makefile 顶部）。
 
 {

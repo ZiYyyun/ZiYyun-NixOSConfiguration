@@ -1,4 +1,4 @@
-# thunderbird.nix：原生 Thunderbird，profile 与偏好声明在仓库；密码/OAuth token 不进仓库。
+# 原生 Thunderbird，profile 与偏好声明在仓库；密码/OAuth token 不进仓库。
 { pkgs, ... }:
 {
   programs.thunderbird = {

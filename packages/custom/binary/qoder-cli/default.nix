@@ -1,4 +1,4 @@
-# qoder-cli.nix：Qoder CN CLI（Bun 编译单文件 ELF）打包；更新改 version + src.hash（版本见 manifest.json）。
+# Qoder CN CLI（Bun 编译单文件 ELF）打包；更新改 version + src.hash（版本见 manifest.json）。
 {
   lib,
   stdenv,

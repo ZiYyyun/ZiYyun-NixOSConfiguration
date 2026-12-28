@@ -1,4 +1,4 @@
-# plasmoid-onlyrics.nix：Plasma 面板歌词 plasmoid（vendor 自上游，GPL-2.0+）。
+# Plasma 面板歌词 plasmoid（vendor 自上游，GPL-2.0+）。
 # 两个补丁：lrclib.patch 默认改查 LRCLIB（上游默认 apiURL=none，永远显示无歌词）；mainxml.patch 修畸形 default 标签。
 {
   lib,

@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# jieli-setup.sh: 杰理（Jieli）开发环境自动初始化（独立脚本，由 shellHook 以子进程调用）
-#   - 工具链：缺失时自动下载官方 Linux 工具链并解压到 ~/.local/share/jieli
-#   - SDK：缺失时交互选择系列并 git clone 到 ~/dev/jieli
-#   - 工具链安装成功后写入 $JL_HOME/env.sh（含 PATH），供 shellHook source
-# 说明：工具链闭源、来自官方 pkgman；SDK 来自杰理官方 gitee 仓库。
-# 注意：以子进程运行（不要 source 进交互 shell），否则脚本内容会被折叠进 history。
+# 子进程初始化：官方 pkgman 工具链 → ~/.local/share/jieli，官方 Gitee SDK → ~/dev/jieli。
+# 写 JL_HOME/env.sh 供 shellHook source；勿直接 source 本脚本，避免污染 history。
 
-# ================= 1. 工具链 =================
+# 1. 工具链
 JL_HOME="${JL_HOME:-$HOME/.local/share/jieli}"
 SDK_DIR="${SDK_DIR:-$HOME/dev/jieli}"
 JL_TOOLCHAIN_URL="${JL_TOOLCHAIN_URL:-http://pkgman.jieliapp.com/s/linux-toolchain}"
@@ -60,7 +56,7 @@ if [ -x "$JL_HOME/common/bin/clang" ]; then
     printf 'export PATH="%s/common/bin:$PATH"\nulimit -n 8096\n' "$JL_HOME" > "$JL_HOME/env.sh"
 fi
 
-# ================= 2. SDK =================
+# 2. SDK
 # 先列出已安装的 SDK，再显示选择菜单；选完芯片后才检测对应目录是否已存在
 # （这样已有 AC63 时也能再添加 AC79 等其它系列）。
 installed_sdks=()
@@ -114,5 +110,5 @@ else
     fi
 fi
 
-# ================= 3. 公共 =================
+# 3. 公共
 ulimit -n 8096  # 杰理链接阶段要求文件描述符上限 > 8096

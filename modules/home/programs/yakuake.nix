@@ -1,4 +1,4 @@
-# yakuake.nix：Yakuake 下拉终端。kglobalshortcutsrc 全局共享，只维护 [yakuake] 段。
+# Yakuake 下拉终端。kglobalshortcutsrc 全局共享，只维护 [yakuake] 段。
 { config, lib, pkgs, ... }:
 
 let

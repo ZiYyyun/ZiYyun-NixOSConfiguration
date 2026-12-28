@@ -1,4 +1,4 @@
-# cc-switch.nix：CC Switch 桌面应用（Tauri v2），用官方自包含 AppImage 经 wrapType2 封装。
+# CC Switch 桌面应用（Tauri v2），用官方自包含 AppImage 经 wrapType2 封装。
 # 更新：改 version + hash（以 GitHub Releases 为准），或用 ./packages/custom/update.sh --bump cc-switch。
 
 {

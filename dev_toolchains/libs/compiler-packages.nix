@@ -1,4 +1,4 @@
-# compiler-packages.nix：编程类 devShell 的复用包组。
+# 编程类 devShell 的复用包组。
 { pkgs }:
 rec {
   programmingCommon = with pkgs; [

@@ -1,4 +1,4 @@
-# git.nix：Git 身份与默认配置。
+# Git 身份与默认配置。
 { ... }:
 {
   programs.git = {
