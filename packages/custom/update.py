@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,6 +33,21 @@ def run(args, **kwargs):
                           stdout=subprocess.PIPE, **kwargs).stdout.strip()
 
 
+def checked_proxy_env(env):
+    """Reject a stopped local proxy with a useful error before curl retries."""
+    value = env.get('https_proxy') or env.get('HTTPS_PROXY') or env.get('all_proxy') or env.get('ALL_PROXY')
+    if value:
+        parsed = urlsplit(value)
+        if parsed.hostname in ('localhost', '127.0.0.1', '::1'):
+            port = parsed.port or (443 if parsed.scheme == 'https' else 80)
+            try:
+                with socket.create_connection((parsed.hostname, port), timeout=2):
+                    pass
+            except OSError:
+                raise RuntimeError(f'本机代理 {parsed.hostname}:{port} 未监听；请先开启 FlClash 代理，再重试。离线部署可用 --skip-custom-updates。') from None
+    return env
+
+
 def proxy_env():
     """宿主侧下载用的环境：优先沿用已有代理变量，否则读 GNOME 系统代理。
 
@@ -40,7 +56,7 @@ def proxy_env():
     """
     env = os.environ.copy()
     if env.get('https_proxy') or env.get('HTTPS_PROXY'):
-        return env
+        return checked_proxy_env(env)
     try:
         def gsetting(schema, key):
             return run(['gsettings', 'get', schema, key]).strip().strip("'")
@@ -59,7 +75,7 @@ def proxy_env():
                 env.setdefault('https_proxy', 'http://127.0.0.1:7890')
         except OSError:
             pass
-    return env
+    return checked_proxy_env(env)
 
 
 # 让 nix 自带下载快速失败而不是无限等待；连接超时单位是秒。
@@ -86,24 +102,127 @@ def template_url(text):
     return re.search(r'^\s*url = "([^"]+)";', text, re.M).group(1)
 
 
+def remote_size(url, env):
+    """HEAD 拿总大小，拿不到就返回 0（进度里只显示已下载量）。"""
+    try:
+        headers = run(['curl', '--silent', '--head', '--location', '--max-time', '10', url], env=env)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return 0
+    size = 0
+    for line in headers.splitlines():
+        key, _, value = line.partition(':')
+        if key.strip().lower() == 'content-length' and value.strip().isdigit():
+            size = int(value)
+    return size
+
+
+def download(url, path, limits, env, label, timeout=960):
+    """curl 下载并打印实时进度，避免长时间无输出让人以为卡死。"""
+    total = remote_size(url, env)
+    interactive = sys.stdout.isatty()
+    started = time.monotonic()
+    next_report = 15.0
+    last_width = 0
+    process = subprocess.Popen(
+        ['curl', '--http1.1', '--fail', '--silent', '--show-error', '--location',
+         '--retry', '1', '--retry-all-errors', '--continue-at', '-', '--no-progress-meter',
+         '--output', str(path), *limits, url],
+        cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    try:
+        while process.poll() is None:
+            time.sleep(1)
+            elapsed = time.monotonic() - started
+            size = path.stat().st_size if path.exists() else 0
+            speed = size / elapsed / 1048576 if elapsed else 0
+            if interactive:
+                tail = f'{size / 1048576:.1f} MB'
+                if total:
+                    filled = min(30, int(30 * size / total))
+                    gauge = '█' * filled + '░' * (30 - filled)
+                    row = f'  {label} [{gauge}] {int(size * 100 / total):3d}% {tail}/{total / 1048576:.1f} MB {speed:.2f} MB/s'
+                else:
+                    spin = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+                    row = f'  {label} [{spin[int(elapsed) % len(spin)]}] {tail} {speed:.2f} MB/s'
+                sys.stdout.write('\r' + row + ' ' * max(0, last_width - len(row)))
+                sys.stdout.flush()
+                last_width = len(row)
+            elif elapsed >= next_report:
+                next_report = elapsed + 15
+                print(f'  {label}下载中 {size / 1048576:.1f} MB（{speed:.2f} MB/s）', flush=True)
+            if elapsed > timeout:
+                process.kill()
+                process.wait()
+                if interactive:
+                    print('\r\x1b[K', end='', flush=True)
+                raise subprocess.TimeoutExpired('curl', timeout)
+    except BaseException:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+        raise
+    error = process.stderr.read()
+    if interactive:
+        print('\r\x1b[K', end='', flush=True)
+    if process.returncode:
+        if error.strip():
+            print('  curl: ' + error.strip().splitlines()[-1], flush=True)
+        raise subprocess.CalledProcessError(process.returncode, 'curl')
+    print(f'  {label}下载完成（{path.stat().st_size / 1048576:.1f} MB）', flush=True)
+
+
+def github_asset_transport(url):
+    match = re.fullmatch(r'https://github.com/([^/]+)/([^/]+)/releases/download/([^/]+)/([^/?]+)', url)
+    if not match:
+        return url, []
+    owner, repo, tag, _ = match.groups()
+    release = json.loads(fetch(f'https://api.github.com/repos/{owner}/{repo}/releases/tags/{tag}'))
+    assets = [asset for asset in release.get('assets', []) if asset.get('browser_download_url') == url]
+    prefix = f'https://api.github.com/repos/{owner}/{repo}/releases/assets/'
+    if len(assets) != 1 or not re.fullmatch(re.escape(prefix) + r'[0-9]+', assets[0].get('url', '')):
+        raise ValueError('GitHub 官方发布附件无法唯一匹配原 URL')
+    return assets[0]['url'], ['--header', 'Accept: application/octet-stream']
+
+
 def prefetch(url):
-    """在用户会话里下载后交给 nix 算 hash，避免沙箱内无线代理而挂死。"""
+    """在用户会话里下载后交给 nix 算 hash，避免沙箱内无线代理而挂死。
+
+    境内 CDN 先直连，GitHub 发布附件走官方 API 并优先代理；低速超时后明确失败。
+    """
     name = Path(urlsplit(url).path).name
+    transport, headers = github_asset_transport(url)
+    env = proxy_env()
+    proxy = (env.get('https_proxy') or env.get('HTTPS_PROXY') or env.get('http_proxy')
+             or env.get('HTTP_PROXY') or env.get('all_proxy') or env.get('ALL_PROXY'))
+    direct_env = {k: v for k, v in os.environ.items()
+                  if k.lower() not in ('http_proxy', 'https_proxy', 'all_proxy')}
+
+    strategies = [('直连', direct_env, ['--connect-timeout', '8', '--max-time', '300',
+                                       '--speed-limit', '65536', '--speed-time', '15'])]
+    if proxy:
+        strategies.append(('代理', {**direct_env, 'http_proxy': proxy, 'https_proxy': proxy},
+                           ['--connect-timeout', '15', '--max-time', '900',
+                            '--speed-limit', '1024', '--speed-time', '30']))
+    if headers and proxy:
+        strategies.reverse()  # GitHub API uses the configured proxy first.
+
     with tempfile.TemporaryDirectory(prefix='custom-prefetch-') as directory:
         path = Path(directory) / name
+        downloaded = None
+        for label, curl_env, limits in strategies:
+            try:
+                download(transport, path, [*headers, *limits], curl_env, label)
+                downloaded = label
+                break
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                print(f'  {label}下载失败', flush=True)
         try:
-            run(['curl', '--http1.1', '--fail', '--silent', '--show-error', '--location',
-                 '--retry', '3', '--retry-all-errors', '--connect-timeout', '15',
-                 '--max-time', '900', '--continue-at', '-', '--output', str(path), url],
-                timeout=960, env=proxy_env())
-            data = json.loads(run(['nix', 'store', 'prefetch-file', '--name', name,
-                                   path.as_uri(), '--json'], timeout=300, env=NIX_ENV))
+            if downloaded:
+                data = json.loads(run(['nix', 'store', 'prefetch-file', '--name', name,
+                                       path.as_uri(), '--json'], timeout=300, env=NIX_ENV))
+            else:
+                raise RuntimeError(f'直连与代理下载均失败，保留当前配方：{url}')
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            # 用户侧也下载不了（例如未配置代理）时，退回 nix 自带下载，但受
-            # NIX_CONFIG 的连接超时限制，不会再无限卡住。
-            print('  用户侧下载失败，回退 nix prefetch')
-            data = json.loads(run(['nix', 'store', 'prefetch-file', url, '--json'],
-                                  timeout=900, env=NIX_ENV))
+            raise RuntimeError(f'下载失败：{url}')
     if not re.fullmatch(r'sha256-[A-Za-z0-9+/]{43}=', data['hash']):
         raise ValueError('prefetch 返回无效 hash')
     return data
@@ -239,10 +358,12 @@ def discover(name, text, explicit=None):
         ver = field('CB_VERSION', r'[\d.]+')
         build = field('CB_BUILD', r'\d+')
         digest = field('CB_HASH', r'[0-9a-f]+')
-        url = f'https://download.codebuddy.cn/aiide/linux-x64/CodeBuddy-linux-x64-{ver}.{build}-{digest}-cn.deb'
+        base = field('CB_BASE_URL', r'https://download\.codebuddy\.cn/aiide/linux-x64/(?:CodeBuddy|WorkBuddyCode)-linux-x64-')
+        suffix = field('CB_SUFFIX', r'-cn\.deb')
+        url = f'{base}{ver}.{build}-{digest}{suffix}'
         if version_key(ver) < version_key(old):
             raise ValueError('CodeBuddy 上游版本回退')
-        old_build = re.search(r'CodeBuddy-linux-x64-[\d.]+\.(\d+)-[0-9a-f]+-cn\.deb', template_url(text))
+        old_build = re.search(r'(?:CodeBuddy|WorkBuddyCode)-linux-x64-[\d.]+\.(\d+)-[0-9a-f]+-cn\.deb', template_url(text))
         if ver == old and old_build and int(build) < int(old_build[1]):
             raise ValueError('CodeBuddy 上游 build 回退')
         return None if url == template_url(text) else (ver, url, None)
@@ -255,14 +376,24 @@ def discover(name, text, explicit=None):
     return ver, template_url(text).replace('${version}', ver), None
 
 
+def update_fields_only(text):
+    return replace_recipe(text, '0.0.0', 'sha256-' + 'A' * 43 + '=', 'https://example.invalid/source')
+
+
+def recipe_write_allowed(relative, text):
+    if not run(['git', 'status', '--porcelain', '--', relative]):
+        return True
+    base = subprocess.run(['git', 'show', f'HEAD:{relative}'], cwd=ROOT, text=True, capture_output=True)
+    # Repeated updates may replace only the fields owned by the updater.
+    return base.returncode == 0 and update_fields_only(base.stdout) == update_fields_only(text)
+
+
 def update_one(name, apply, explicit=None):
     path = ROOT / 'packages/custom' / PACKAGES[name]
     relative = str(path.relative_to(ROOT))
-    # A dirty unrelated system module is fine; never overwrite an edited package recipe.
-    if apply and run(['git', 'status', '--porcelain', '--', relative]):
-        raise ValueError(f'{relative} 有未提交修改，先处理该文件或跳过更新')
     before = path.read_bytes()
     text = before.decode()
+    wrote = False
     try:
         candidate = discover(name, text, explicit)
         if candidate is None:
@@ -272,6 +403,9 @@ def update_one(name, apply, explicit=None):
         print(f'  锁定 {current(text)}，候选 {ver}')
         if not apply:
             return
+        # No-op checks are safe on dirty recipes; only protect actual writes.
+        if not recipe_write_allowed(relative, text):
+            raise ValueError(f'{relative} 有未提交的非版本字段改动，请先处理该文件；未覆盖现有配方')
         if not digest:
             data = prefetch(url)
             if name == 'trae-code' and trae_deb_version(data) != ver:
@@ -279,7 +413,10 @@ def update_one(name, apply, explicit=None):
             digest = data['hash']
         # 只有拿到真实 hash 才一次性写入 version+hash，避免中途中断留下半写配方。
         updated = replace_recipe(text, ver, digest, url if name in ('codebuddy', 'trae-code') else None)
+        if path.read_bytes() != before:
+            raise ValueError(f'{relative} 在探测期间被修改，取消写入')
         atomic_write(path, updated.encode())
+        wrote = True
         if path.read_bytes() == before:
             print('  配方未变化')
             return
@@ -288,7 +425,7 @@ def update_one(name, apply, explicit=None):
         print('  更新并构建通过（未暂存、未提交）')
     except BaseException:
         # Restore the exact pre-run bytes, not the index or HEAD.
-        if path.read_bytes() != before:
+        if wrote and path.read_bytes() != before:
             atomic_write(path, before)
         raise
 
@@ -312,27 +449,39 @@ def main(argv=None):
     parser.add_argument('--bump', action='store_true')
     parser.add_argument('--all', action='store_true')
     parser.add_argument('--verify', action='store_true', help='兼容旧用法；所有更新始终构建验证')
+    parser.add_argument('--list', action='store_true', help='列出可自动更新的包（每行一个）')
+    parser.add_argument('--only', action='append', default=[], metavar='PKG[,PKG]',
+                        help='只更新指定包，可重复或逗号分隔')
     parser.add_argument('package', nargs='?')
     parser.add_argument('version', nargs='?')
     args = parser.parse_args(argv)
+    if args.list:
+        print('\n'.join(PACKAGES))
+        return 0
     if args.bump and args.check:
         parser.error('--check 与 --bump 不能同时使用')
     name = 'qoder-cn' if args.package == 'qoder' else args.package
     if name and name not in PACKAGES:
         parser.error('不支持的包：' + name)
+    chosen = [item.strip() for group in args.only for item in group.split(',') if item.strip()]
+    unknown = [item for item in chosen if item not in PACKAGES]
+    if unknown:
+        parser.error('不支持的包：' + ', '.join(unknown))
+    if chosen and (name or args.all):
+        parser.error('--only 不能与包名或 --all 同时使用')
     if args.all and name or args.version and not name:
         parser.error('--all 不接受包名；版本必须对应一个包')
-    if args.bump and not (args.all or name):
-        parser.error('--bump 需要包名或 --all')
+    if args.bump and not (args.all or name or chosen):
+        parser.error('--bump 需要包名、--all 或 --only')
     failures = []
     with update_lock():
-        for name in ([name] if name else PACKAGES):
-            print(f'→ {name}', flush=True)
+        for target in (chosen or ([name] if name else list(PACKAGES))):
+            print(f'→ {target}', flush=True)
             try:
-                update_one(name, args.bump, args.version)
+                update_one(target, args.bump, args.version)
             except Exception as error:
                 print(f'  失败：{error}', file=sys.stderr, flush=True)
-                failures.append(name)
+                failures.append(target)
     print('覆盖：' + ', '.join(PACKAGES))
     print('尚未自动化：dsh、qoder-cli-cn、qoder-wake、其他源码/静态/Wine 包；保留配方版本')
     if failures:
@@ -343,5 +492,8 @@ def main(argv=None):
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except (RuntimeError, KeyboardInterrupt) as error:
-        sys.exit(str(error) or '已取消')
+    except KeyboardInterrupt:
+        print('\n已取消更新；未执行 switch。', file=sys.stderr)
+        sys.exit(130)
+    except RuntimeError as error:
+        sys.exit(str(error))

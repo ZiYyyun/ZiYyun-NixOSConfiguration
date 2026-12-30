@@ -24,15 +24,15 @@ sudo nixos-rebuild switch --flake .#xiaomi-book-air13 --skip-custom-updates
 
 | 包 | 版本来源 |
 | --- | --- |
-| qwen / cc-switch | GitHub latest；宿主 curl 通过系统代理下载，再 prefetch-file 算 hash |
+| qwen / cc-switch | GitHub latest；核对官方 Release Asset API 附件后由宿主下载，再 prefetch-file 算 hash |
 | flex-movie | 官方 Tauri JSON |
 | trae-code | 官方 Linux stable 中国区 x64 deb 清单，可指定构建号 |
-| codebuddy | 上游 Makefile 的完整 version/build/hash URL |
+| codebuddy | 上游 Makefile 的 base URL、version/build/hash、suffix（兼容 WorkBuddyCode 改名） |
 | qoder-cn（别名 qoder） | 下载移动 deb URL，读 control.Version 与实际 hash；不凭 HEAD 判断最新 |
 
 `--all` 仅指已支持集合；其他包保持声明版本并列为未自动化，依赖锁/npm hash/厂商 CLI/Wine 资源需专门策略。TRAE URL 构建号、营销版本与底层 VSCode 版本不可混淆，产品元数据验证见 [桌面集成](Third-Party-Desktop-Integration.md)。清单失败或冲突不能视作“已最新”。
 
-失败语义：拒绝已有修改的目标配方；单包失败恢复精确原文，继续其他包，汇总非零退出阻止 switch。成功包修改保留供处理后重试或显式跳过更新。更新与 switch 各有锁；期间勿用其他入口改同一配方。探测/预取/构建有超时，构建限 2 作业×2 核。构建不代表 GUI 回归。模块接口见 [设计与复用](Rebuild-Before-Switch-Updates.md)。
+失败语义：先探测，已最新的配方即使未提交也可保留；与 HEAD 的差异仅限 version、源 URL、源 hash 时允许连续更新，其他未提交改动拒绝覆盖；单包失败恢复精确原文，继续其他包，汇总非零退出阻止 switch。成功包修改保留供处理后重试或显式跳过更新。更新与 switch 各有锁；期间勿用其他入口改同一配方。探测/预取/构建有超时，构建限 2 作业×2 核。GitHub 附件优先通过代理访问官方 Asset API，境内 CDN 先直连；均失败即报错，不再进入额外的 Nix 联网兜底。Ctrl-C 会清理本次下载子进程。本机代理未监听会明确提示开启 FlClash，不能把探测失败视为已最新。构建不代表 GUI 回归。模块接口见 [设计与复用](Rebuild-Before-Switch-Updates.md)。
 
 ## 输入与其他应用
 

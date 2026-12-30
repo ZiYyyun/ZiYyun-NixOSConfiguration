@@ -9,11 +9,11 @@
 }:
 let
   pname = "cc-switch";
-  version = "4.0.60";
+  version = "4.0.65";
 
   src = fetchurl {
     url = "https://github.com/farion1231/cc-switch/releases/download/v${version}/CC-Switch-v${version}-Linux-x86_64.AppImage";
-    hash = "sha256-HVaCnnH5HkzrollsGoks750cotZ3DGBCZH8fQoMcV/E=";
+    hash = "sha256-jO/Vq7N1PUyLixbtYgq3RIsoFh7iR4zs2mSJ+oe304g=";
   };
 
   # AppImage 完全自包含（内联 webkit2gtk/libsoup/gnutls），wrapType2 在 bwrap 的
