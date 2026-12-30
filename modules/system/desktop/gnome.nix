@@ -25,7 +25,7 @@ in
   # Wayland 候选框用 kimpanel@kde.org，托盘用 appindicator。
   services.desktopManager.gnome.extraGSettingsOverrides = ''
     [org.gnome.shell]
-    enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'dash-to-dock@micxgx.gmail.com', 'kimpanel@kde.org', 'eye-on-cursor@djinnalexio.github.io', 'Vitals@CoreCoding.com', 'yakuake-extension@kde.org']
+    enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'dash-to-dock@micxgx.gmail.com', 'kimpanel@kde.org', 'eye-on-cursor@djinnalexio.github.io', 'Vitals@CoreCoding.com', 'ddterm@amezin.github.com']
   '';
 
   # 小米翻转本的自动旋转：GNOME 直接消费 iio-sensor-proxy（见 xiaomi-book-air13.nix）。
@@ -40,8 +40,9 @@ in
     gnomeExtensions.eye-on-cursor
     # 顶栏 CPU / 内存 / 网速，uuid Vitals@CoreCoding.com
     gnomeExtensions.vitals
-    # 下拉式终端（Yakuake 风格），uuid yakuake-extension@kde.org
-    gnomeExtensions.yakuake
+    # 下拉式终端：ddterm 把终端跑在 Shell 进程里，Wayland 下才有顶部滑入动画。
+    # Yakuake 的动画依赖 KWin，GNOME 50 拿不到窗口 actor，扩展已停用。
+    gnomeExtensions.ddterm
     # 多输出包，必须选具体 output，默认 out 是空的
     catppuccin-cursors.mochaMauve
     # 加入闭包，否则 dconf 里记的路径会被 GC 回收
@@ -92,7 +93,7 @@ in
         "kimpanel@kde.org"
         "eye-on-cursor@djinnalexio.github.io"
         "Vitals@CoreCoding.com"
-        "yakuake-extension@kde.org"
+        "ddterm@amezin.github.com"
       ];
       disabled-extensions = [ ];
       # 固定 Dock 顺序；obsidian/desktop-plus 来自 Flatpak 导出。
@@ -104,6 +105,14 @@ in
         "code.desktop"
         "microsoft-edge.desktop"
       ];
+    };
+    # ddterm：F12 切换，顶部滑入/滑出；写死默认值避免面板里被改动后行为漂移。
+    "org/gnome/shell/extensions/ddterm" = {
+      ddterm-toggle-hotkey = [ "F12" ];
+      show-animation = "linear";
+      hide-animation = "linear";
+      show-animation-duration = 0.15;
+      hide-animation-duration = 0.15;
     };
     # 与扩展面板实测值一致，含未改动的默认项，防升级后外观漂移
     "org/gnome/shell/extensions/dash-to-dock" = {

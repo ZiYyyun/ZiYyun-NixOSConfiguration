@@ -1,7 +1,12 @@
 # 用户程序设置入口。
-{ ... }:
+{ osConfig, lib, ... }:
 {
+  disabledModules = lib.optionals osConfig.services.desktopManager.gnome.enable [ ./yakuake.nix ];
   imports = [
+    ../../../packages/home/gemini-cli.nix
+    ./gnome-terminal-style.nix
+    ./private-agent-data.nix
+    ./wps-fonts.nix
     ./antigravity-backend.nix
     ./direnv.nix
     ./edge.nix
