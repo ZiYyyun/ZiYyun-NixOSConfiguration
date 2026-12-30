@@ -2,7 +2,7 @@
 { osConfig, lib, ... }:
 {
   config = lib.mkIf osConfig.services.desktopManager.gnome.enable {
-    dconf.settings."org/gnome/shell/extensions/ddterm" = {
+    dconf.settings."com/github/amezin/ddterm" = {
       theme-variant = "dark";
       use-system-font = false;
       custom-font = "JetBrainsMono Nerd Font 12";

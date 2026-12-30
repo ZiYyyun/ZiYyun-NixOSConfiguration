@@ -107,7 +107,7 @@ in
       ];
     };
     # ddterm：F12 切换，顶部滑入/滑出；写死默认值避免面板里被改动后行为漂移。
-    "org/gnome/shell/extensions/ddterm" = {
+    "com/github/amezin/ddterm" = {
       ddterm-toggle-hotkey = [ "F12" ];
       show-animation = "linear";
       hide-animation = "linear";
