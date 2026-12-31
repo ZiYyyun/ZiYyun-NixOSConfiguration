@@ -3,12 +3,17 @@
 { pkgs, ... }:
 
 {
-  # 国内镜像优先，官方 cache 兜底。
+  # 国内镜像优先，自建 Cachix 补充，官方 cache 兜底。
   nix.settings.substituters = [
     "https://mirror.sjtu.edu.cn/nix-channels/store"
     "https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store"
     "https://mirrors.ustc.edu.cn/nix-channels/store"
+    "https://ziyun-nixos.cachix.org"
     "https://cache.nixos.org/"
+  ];
+  # 追加 Cachix 公钥，保留 NixOS 官方信任的签名密钥。
+  nix.settings.extra-trusted-public-keys = [
+    "ziyun-nixos.cachix.org-1:HxJ1sNdcIchsKuyKZManps3HlSmT86q6H9nEtVNx4nc="
   ];
   nix.settings.connect-timeout = 30;
   nix.settings.download-attempts = 10;
