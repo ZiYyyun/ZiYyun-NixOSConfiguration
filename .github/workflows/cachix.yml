@@ -36,7 +36,7 @@ jobs:
           fi
           # Public cache: explicitly push only this non-sensitive test path.
           # Never auto-upload the entire store or unfree system closures.
-          printf '%s\n' 'ziyun-nixos Cachix smoke test v1' > "$RUNNER_TEMP/ziyun-cachix-smoke"
+          printf '%s\n' "ziyun-nixos Cachix smoke test ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" > "$RUNNER_TEMP/ziyun-cachix-smoke"
           path="$(nix-store --add "$RUNNER_TEMP/ziyun-cachix-smoke")"
           cachix push ziyun-nixos "$path"
           nix path-info --store https://ziyun-nixos.cachix.org "$path"
