@@ -27,11 +27,11 @@ jobs:
       - name: Push and verify a public test path
         shell: bash
         env:
-          CACHIX_AUTH_TOKEN: ${{ secrets.NIXCHE }}
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -z "${CACHIX_AUTH_TOKEN:-}" ]]; then
-            echo "::error::Repository secret NIXCHE is missing or empty."
+            echo "::error::Repository secret CACHIX_AUTH_TOKEN is missing or empty."
             exit 1
           fi
           # Public cache: explicitly push only this non-sensitive test path.
