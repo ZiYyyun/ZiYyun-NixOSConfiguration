@@ -1,6 +1,87 @@
-# ZiYyun 的 NixOS 配置
+<div align="center">
+  <img src="https://raw.githubusercontent.com/NixOS/nixos-artwork/master/logo/nix-snowflake-colours.svg" alt="NixOS Logo" width="100px" />
+  <h1>ZiYyun's NixOS Configuration</h1>
+  <a href="https://github.com/catppuccin/catppuccin">
+    <img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/palette/macchiato.png" alt="Catppuccin Macchiato Palette" width="600px" />
+  </a>
+</div>
 
-[English](README.en.md) · [日本語](README.ja.md)
+<p align="center">
+  Nix Flakes + Lix + Home Manager 多主机桌面与开发环境
+</p>
+
+<p align="center">
+  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a>
+</p>
+
+<div align="center">
+  <a href="https://github.com/ZiYyyun/ZiYyun-NixOSConfiguration/stargazers">
+    <img src="https://img.shields.io/github/stars/ZiYyyun/ZiYyun-NixOSConfiguration?color=F5BDE6&labelColor=303446&style=for-the-badge&logo=starship&logoColor=F5BDE6" alt="GitHub Stars">
+  </a>
+  <a href="https://github.com/ZiYyyun/ZiYyun-NixOSConfiguration">
+    <img src="https://img.shields.io/github/repo-size/ZiYyyun/ZiYyun-NixOSConfiguration?color=C6A0F6&labelColor=303446&style=for-the-badge&logo=github&logoColor=C6A0F6" alt="Repo Size">
+  </a>
+  <a href="https://nixos.org">
+    <img src="https://img.shields.io/badge/NixOS-26.05-91D7E3?style=for-the-badge&logo=nixos&logoColor=white&label=NixOS&labelColor=303446" alt="NixOS 26.05">
+  </a>
+  <a href="https://lix.systems">
+    <img src="https://img.shields.io/badge/Lix-Flakes-89B4FA?style=for-the-badge&logo=nixos&logoColor=89B4FA&labelColor=303446" alt="Lix + Flakes">
+  </a>
+  <a href="https://github.com/nix-community/home-manager">
+    <img src="https://img.shields.io/badge/Home_Manager-26.05-A6E3A1?style=for-the-badge&labelColor=303446" alt="Home Manager 26.05">
+  </a>
+  <a href="https://github.com/ZiYyyun/ZiYyun-NixOSConfiguration/commits/main">
+    <img src="https://img.shields.io/github/last-commit/ZiYyyun/ZiYyun-NixOSConfiguration?color=FAB387&labelColor=303446&style=for-the-badge&logo=git&logoColor=FAB387" alt="Last Commit">
+  </a>
+</div>
+
+<p align="center">
+  <a href="#主机">主机</a> ·
+  <a href="#构建与切换">构建与切换</a> ·
+  <a href="#配置索引">配置索引</a> ·
+  <a href="#开发">开发</a> ·
+  <a href="#运行期配置">运行期配置</a> ·
+  <a href="#专题">专题</a>
+</p>
+
+---
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="wallpaper/wallpaperMain_light.jpg" alt="Main Light Wallpaper" />
+      <br />
+      <sub><b>主桌面壁纸（浅色）</b> · <code>wallpaper/wallpaperMain_light.jpg</code></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="wallpaper/wallpaper3_dark.jpg" alt="Dark Wallpaper" />
+      <br />
+      <sub><b>暗色桌面壁纸</b> · <code>wallpaper/wallpaper3_dark.jpg</code></sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>查看更多视觉素材（登录壁纸 & KDE 桌面布局参考图）</summary>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="wallpaper/login.jpg" alt="Login Wallpaper" />
+      <br />
+      <sub><b>锁屏 / 登录壁纸</b> · <code>wallpaper/login.jpg</code></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="dotfiles/kde/wallpapers/ZiYyun_KDE_DesktopShort.png" alt="KDE Layout Reference" />
+      <br />
+      <sub><b>KDE Plasma 6 面板与 Dock 布局参考</b> · <code>dotfiles/kde/wallpapers/ZiYyun_KDE_DesktopShort.png</code></sub>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+---
 
 Nix Flakes + Lix + Home Manager 多主机桌面与开发环境。中文用户 `ziyun`；具体版本、缓存与输入以 [flake.nix](flake.nix)、[configuration.nix](configuration.nix) 和锁文件为准。
 
@@ -79,4 +160,10 @@ nix develop .#arm32         # 另有 arm64/allwinner/rockchip
 | [小米性能](wiki/Xiaomi-Book-Air13-Performance.md) / [硬件调研](wiki/xiaomi-book-air13-linux-hardware-research.md) | 能耗与硬件方法 |
 | [KDE](dotfiles/kde/README.md) / [WinApps](packages/custom/winapps/README.md) | 桌面布局与 Wine |
 
-壁纸见 `wallpaper/`，KDE 布局预览见 `dotfiles/kde/wallpapers/`。维护者 [ZiYyun](https://github.com/ZiYyyun)。
+壁纸见 `wallpaper/`，KDE 布局预览见 `dotfiles/kde/wallpapers/`。
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/catppuccin/catppuccin/main/assets/footers/gray0_ctp_on_line.svg" alt="Catppuccin Footer" />
+  <br />
+  <sub>Maintained by <a href="https://github.com/ZiYyyun">ZiYyun</a> · NixOS 26.05 + Lix + Catppuccin Mocha</sub>
+</div>

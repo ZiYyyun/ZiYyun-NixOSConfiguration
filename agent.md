@@ -6,6 +6,7 @@
 - 按任务检索：先 `rg --files` / `rg -n`，再读相关片段；README 翻译和 wiki 按需读，不全量加载、不重复读。命令输出限量，长日志落临时文件后提取错误与必要上下文；不输出密钥、环境或用户内容。
 - 已安装 RTK 时，概览优先 `rtk git status`、`rtk git diff --stat`；日志可用 `rtk err <命令>`，但失败必须核对退出码与原始输出。精确审查/脚本输入用原生命令，不以压缩结果代替完整证据。
 - 验证与风险匹配：文档/注释改动检查差异、链接、语法；代码做局部验证，通过后不重复大构建。无明确要求不启用子 agent。
+- 文档精简或重构时保留 `README*.md` 顶部的 Logo、调色板、徽章、语言切换、壁纸预览及底部装饰区，不删减视觉装饰元素。
 
 配置边界：`configuration.nix` 全机共享；`hosts/` 选择模块/引导/磁盘；`modules/system/{hardware,desktop,services}` 放系统配置，`modules/home` 放用户配置；软件列表在 `packages/{system,home}`。自打包归 `packages/custom/{dist,source,binary,winapps}`，在 `default.nix` 注册；开发依赖归 `dev_toolchains`。小米硬件与资源策略分别归 `xiaomi-book-air13.nix`、`xiaomi-book-air13-perf.nix`。
 
